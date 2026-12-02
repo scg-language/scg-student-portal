@@ -148,6 +148,19 @@
   #xlsx-dlg{width:min(580px,94vw);max-height:88vh;overflow-y:auto;}
   #svround-classes{max-height:170px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px;}
   #svround-classes .chk{margin-bottom:0;}
+  /* パスワードの決め直し（assets/staff-password.js・2026-12-03）。スマホの画面と同じ部品 */
+  #scr-pw .spw{max-width:520px;margin:24px auto;background:#fff;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  #scr-pw .spw-title{font-size:1.2rem;font-weight:800;line-height:1.5;margin:0;}
+  #scr-pw .spw-lead,#scr-pw .spw-note{margin:0;line-height:1.7;}
+  #scr-pw .spw-note{font-size:.8rem;color:#6B6475;}
+  #scr-pw .spw-rule{margin:0;font-weight:800;color:#7B2A70;}
+  #scr-pw .spw-f label{display:block;font-weight:700;margin-bottom:6px;}
+  #scr-pw .spw-f input{width:100%;min-height:44px;border:1px solid #D6CFDD;border-radius:10px;padding:0 12px;font-size:1rem;box-sizing:border-box;}
+  #scr-pw .spw-save{min-height:48px;border:0;border-radius:12px;background:#7B2A70;color:#fff;font-size:1rem;font-weight:800;cursor:pointer;}
+  #scr-pw .spw-save:disabled{opacity:.6;}
+  #scr-pw .spw-sub{min-height:42px;border:1px solid #D6CFDD;border-radius:12px;background:#fff;font-size:.95rem;font-weight:700;cursor:pointer;}
+  #scr-pw .spw-msg.err{color:#b42318;}
+  #pw-done{max-width:520px;margin:8px auto 0;}
   @media (max-width:900px){
     .adm{grid-template-columns:1fr;}
     /* 🔴 min-width:0 が要る。grid の子は既定が min-width:auto なので、
@@ -193,6 +206,8 @@
     </div>
   </section>
 
+  <section id="scr-pw" hidden></section>
+
   <section id="scr-dash" hidden>
    <div class="adm">
 
@@ -226,6 +241,7 @@
              ⓘ 学生画面には付けない（学生には行き先が無いため。きあ指示） -->
         <a id="go-teacher" href="teacher.html"
            title="授業中に使う画面（今日・はじめる・ライブ集計）へ"><span class="ico">→</span>先生の画面</a>
+        <button id="btn-pw" type="button"><span class="ico">🔑</span>パスワードを変える</button>
         <button id="btn-logout"><span class="ico">⏏</span>ログアウト</button>
       </div>
       <div class="me"><span class="av" id="me-av">?</span>
@@ -840,6 +856,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="assets/i18n.js"></script>
 <script src="assets/pw-eye.js"></script>
+<script src="assets/staff-password.js"></script>
 <script>window.SCG_SESSION_ONLY=true;</script><!-- マスターはログインを残さない（api.js の頭を見よ） -->
 <script src="assets/api.js"></script>
 <script src="assets/surveys.js"></script>
@@ -1088,11 +1105,35 @@ $("btn-login").onclick = async () => {
                     + "（teacher.html）を開いてください。");
     }
     if(p.role!=="master"){ api.logout(); throw new Error("マスターのアカウントでログインしてください"); }
-    await start();
+    await enter();
   }catch(e){ err("login-msg", e.message); }
   finally{ $("btn-login").disabled=false; }
 };
 $("in-pw").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btn-login").click(); });
+/* パスワードの決め直し（2026-12-03）。はじめのパスワード（scg＋ID）のままなら、決め直すまで先へ進ませない。
+   判定はサーバー（my_password_is_initial）。RPC が古い・通信の失敗では false＝今までどおり先へ進む。スマホの画面と同じ部品 */
+async function enter(){
+  if(await api.passwordIsInitial()){ showPw(true); return; }
+  await start();
+}
+function showPw(forced){
+  const sec = $("scr-pw"); sec.replaceChildren();
+  $("scr-login").hidden = true; $("scr-dash").hidden = true; sec.hidden = false;
+  StaffPassword.render(sec, {
+    forced,
+    onDone: async () => {
+      sec.hidden = true; sec.replaceChildren();
+      if(forced) await start(); else $("scr-dash").hidden = false;
+      alertDone();
+    },
+    onCancel: () => { sec.hidden = true; sec.replaceChildren(); $("scr-dash").hidden = false; },
+    onLogout: () => { api.logout(); location.reload(); },
+  });
+}
+function alertDone(){
+  askDialog({ title: "パスワードを変えました", body: StaffPassword.DONE, okText: "OK", cancelText: "閉じる" }).catch(()=>{});
+}
+$("btn-pw").onclick = () => showPw(false);
 $("btn-logout").onclick = ()=>{ clearInterval(timer); document.body.classList.remove("authed"); api.logout(); location.reload(); };
 
 /* 左の一覧 → 右の中身。動く2つはタブ切替のたびに最新を取りにいく */
@@ -2710,7 +2751,7 @@ window.__e2e = {
        ①マスターは開き直しても入ったまま ②先生の古いセッションでは入れない、が正しい。
      ★ログインの門番（上）とここは**2か所で同じ判断をしている**。片方だけ直すとズレる。 */
   if(api.token && api.profile && api.profile.role==="master"){
-    try{ await start(); return; }catch(e){ api.logout(); }
+    try{ await enter(); return; }catch(e){ api.logout(); }
   }
   $("scr-login").hidden=false;
 })();

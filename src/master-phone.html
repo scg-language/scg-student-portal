@@ -174,6 +174,25 @@ h2.h-rest{color:var(--rest)} h2.h-ok{color:var(--ok)}
 .menu{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end;z-index:20}
 .menu .in{background:#fff;width:min(300px,86vw);height:100%;padding:18px;display:flex;flex-direction:column;gap:10px}
 .menu .who{font-size:13px;color:var(--sub)}
+/* パスワードの目（assets/pw-eye.js が付ける。PC と学生の画面は app.css に同じものがある） */
+.pwwrap{position:relative}
+.pwwrap input{padding-right:56px}
+.pwbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--edge);border-radius:10px;background:#F5F3F7;padding:0;cursor:pointer;color:#41505f;-webkit-tap-highlight-color:transparent}
+.pwbtn svg{display:block}
+/* パスワードの決め直し（assets/staff-password.js・2026-12-03） */
+.spw{background:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.spw-title{margin:0;font-size:19px;font-weight:800;line-height:1.5}
+.spw-lead{margin:0;font-size:14px;line-height:1.7}
+.spw-rule{margin:0;font-size:14px;font-weight:800;color:var(--pp)}
+.spw-f label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.spw-f input{width:100%;min-height:48px;border:1px solid var(--edge);border-radius:12px;padding:0 14px;font-size:16px;box-sizing:border-box}
+.spw-save{min-height:52px;border-radius:14px;border:0;background:var(--pp);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.spw-save:disabled{opacity:.6}
+.spw-sub{min-height:46px;border-radius:14px;border:1px solid var(--edge);background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+.spw-msg{font-size:14px;line-height:1.6;min-height:0}
+.spw-msg.err{color:#b42318}
+.spw-note{margin:0;font-size:12px;color:var(--sub);line-height:1.7}
 </style>
 </head>
 <body>
@@ -187,6 +206,7 @@ h2.h-rest{color:var(--rest)} h2.h-ok{color:var(--ok)}
   <div class="in" role="dialog" aria-label="メニュー">
     <div class="who" id="menu-who"></div>
     <button class="sub-go" type="button" id="menu-reload">最新にする</button>
+    <button class="sub-go" type="button" id="menu-pw">パスワードを変える</button>
     <a class="sub-go" href="master.html" style="text-decoration:none">PC のマスター画面へ</a>
     <button class="sub-go" type="button" id="menu-logout">ログアウト</button>
     <button class="sub-go" type="button" id="menu-close">閉じる</button>
@@ -195,6 +215,8 @@ h2.h-rest{color:var(--rest)} h2.h-ok{color:var(--ok)}
 
 <script>window.SCG_SESSION_ONLY=true;</script><!-- マスターはログインを残さない（api.js の頭を見よ） -->
 <script src="assets/api.js"></script>
+<script src="assets/pw-eye.js"></script>
+<script src="assets/staff-password.js"></script>
 <script src="assets/surveys.js"></script>
 <script src="assets/survey-db.js"></script>
 <script src="assets/round-state.js"></script>
@@ -869,6 +891,7 @@ function viewLogin(msg){
   const btn = el("button", "go", "ログイン"); btn.type = "button"; box.appendChild(btn);
   const ms = el("div", "msg err"); if(msg) ms.textContent = msg; box.appendChild(ms);
   m.appendChild(box);
+  if(window.attachPasswordEye) window.attachPasswordEye(box);   // 目のマーク（2026-12-03 きあ「パスなしではじかれた。表示できるように」）
   m.appendChild(el("p", "note", "自分のスマホで開く画面です。教室の PC ではマスターにログインしないでください。"));
   btn.onclick = async () => {
     btn.disabled = true; ms.textContent = "";
@@ -877,12 +900,32 @@ function viewLogin(msg){
       /* ★master.html と同じ門番（案内であって権限ではない。権限は RLS） */
       if(p.role === "teacher"){ api.logout(); throw new Error("ここはマスター用の画面です。先生は teacher.html を開いてください。"); }
       if(p.role !== "master"){ api.logout(); throw new Error("マスターのアカウントでログインしてください"); }
-      await boot();
+      await enter();
     }catch(e){ ms.textContent = e.message; }
     finally{ btn.disabled = false; }
   };
   i2.addEventListener("keydown", e => { if(e.key === "Enter") btn.click(); });
 }
+
+/* パスワードの決め直し（2026-12-03）。はじめのパスワード（scg＋ID）のままなら、決め直すまで先へ進ませない。
+   判定はサーバー（my_password_is_initial）。RPC が古い・通信の失敗では false＝今までどおり先へ進む */
+async function enter(){
+  if(!DEMO && await api.passwordIsInitial()){ viewPassword(true); return; }
+  await boot();
+}
+function viewPassword(forced){
+  clearInterval(timer);
+  header({ title: forced ? "学生ポータル" : "パスワードを変える", tag: "MASTER" });   // 戻るは画面の「変えずに戻る」（# が同じだと戻るボタンが効かないため）
+  $("tabs").hidden = true;
+  const m = $("main"); m.replaceChildren();
+  StaffPassword.render(m, {
+    forced,
+    onDone: async () => { await boot(); toast(StaffPassword.DONE); },
+    onCancel: () => { route(); },
+    onLogout: () => { api.logout(); location.hash = ""; location.reload(); },
+  });
+}
+$("menu-pw").onclick = () => { $("menu").hidden = true; if(DEMO) return; viewPassword(false); };
 
 async function boot(){
   $("main").replaceChildren(el("div", "empty", "読み込み中…"));
@@ -894,7 +937,7 @@ async function boot(){
 (async function(){
   if(DEMO){ $("demo-bar").hidden = false; await boot(); return; }
   if(api.token && api.profile && api.profile.role === "master"){
-    try{ await boot(); return; }catch(e){ api.logout(); }
+    try{ await enter(); return; }catch(e){ api.logout(); }
   }
   viewLogin();
 })();
