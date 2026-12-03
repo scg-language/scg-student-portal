@@ -63,6 +63,7 @@ async function main() {
         return reply(id, 200, { id: 'm-id' });
       }
       if (u.pathname === '/rest/v1/rpc/my_password_is_initial') return reply(id, 200, mock.initial);
+      if (u.pathname === '/rest/v1/rpc/ack_notice') { mock.acks = true; return reply(id, 200, null); }
       if (u.pathname === '/rest/v1/rpc/my_role') return reply(id, 200, 'master');
       if (u.pathname === '/rest/v1/rpc/my_caps') return reply(id, 200, []);
       if (u.pathname === '/rest/v1/profiles') {
@@ -143,9 +144,31 @@ async function main() {
     await setv('#spw-new', 'Kotoba2026x'); await setv('#spw-new2', 'Kotoba2026x'); await click(q('#spw-save'));
     await until('!document.getElementById("spw-save")');
     record('P5 PUT /auth/v1/user に新しいパスワードを送った', mock.puts.length === 2 && mock.puts[1].password === 'Kotoba2026x');
-    await check('P5 決め直したあとはホーム', '!document.getElementById("spw-save") && !!document.querySelector(".hd-tt")');
+    /* 2026-12-03 きあ：はじめての決め直しのあとは、学生と同じ順に「学生が読むお知らせ」を1回見せる（記録はしない） */
+    const isHome = '(document.querySelector("h1.pg")||{}).textContent === "今日の HR"';
+    await until(shown('#rn'));
+    await check('P5 決め直したあとは「学生が読むお知らせ」（まだホームではない）', shown('#rn') + ' && !(' + isHome + ')');
     await check('P5 「変えました」を出す', '(document.getElementById("toast")||{}).textContent?.includes("パスワードを変えました")');
+    await check('P5 お知らせの本文（policy-notice.js の文）が出ている', 'document.querySelectorAll("#rn .pn-h").length === window.POLICY_NOTICE.sections.length');
+    await check('P5 学生が読む画面だと分かる説明がある', 'document.querySelector("#rn .rn-lead").textContent.includes("学生は")');
+    await check('P5 言語を切り替えられる（9言語）', 'document.querySelectorAll("#rn .rn-langs button").length === window.POLICY_NOTICE.langs().length && window.POLICY_NOTICE.langs().length >= 9');
+    await click('[...document.querySelectorAll("#rn .rn-langs button")].find(b=>b.textContent==="English")');
+    await check('P5 English を押すと英語の文になる', 'document.querySelector("#rn .rn-title").textContent === window.POLICY_NOTICE.title.en');
+    await click('[...document.querySelectorAll("#rn .rn-langs button")].find(b=>b.textContent==="日本語")');
+    await shot('p5_notice.png');
+    const putsBefore = mock.puts.length;
+    await click(q('#rn-ok'));
+    await until(isHome);
+    await check('P5 「読みました」でホームへ', isHome + ' && !document.getElementById("rn")');
+    await check('P5 「読みました」は何も送らない（学生の記録 ack_notice を呼ばない）', String(!mock.acks) + ' && ' + mock.puts.length + ' === ' + putsBefore);
     await shot('p5_done.png');
+
+    await click(q('#menu-rn'));
+    await until(shown('#rn'));
+    await check('P8 メニューの「学生が読むお知らせ」で読み直せる', shown('#rn') + ' && document.getElementById("rn-ok").textContent.includes("戻る")');
+    await click(q('#rn-ok'));
+    await until(isHome);
+    await check('P8 「ホームへ戻る」でホーム', isHome + ' && !document.getElementById("rn")');
 
     await click(q('#menu-pw'));
     await until(shown('#spw-back'));
@@ -157,6 +180,8 @@ async function main() {
     await phoneLogin();
     await until('!!document.querySelector(".hd-tt") && !document.getElementById("in-pw")');
     await check('P7 はじめのパスワードでない人は、そのままホーム', '!document.getElementById("spw-save") && !document.getElementById("in-pw")');
+    await check('P7 その人にはお知らせを出さない（出すのは決め直しの直後だけ）', '!document.getElementById("rn")');
+    await check('P9 ホーム画面に入れたときの名前は「SCGマスター」・開くのはマスターの画面', 'document.querySelector("link[rel=manifest]").getAttribute("href") === "manifest-master.webmanifest" && document.querySelector("meta[name=apple-mobile-web-app-title]").content === "SCGマスター" && !!document.querySelector("link[rel=apple-touch-icon]")');
 
     /* ════════ C PC ════════ */
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });

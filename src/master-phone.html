@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCG 学生ポータル — マスター（スマホ）</title>
 <meta name="theme-color" content="#7B2A70">
+<!-- ホーム画面に入れたときの名前とアイコン（2026-12-03 きあ「先生もスマホでアプリ化してもらう」）。
+     学生の manifest.webmanifest とは別のファイル＝開くのは master-phone.html。display は学生と同じく browser のまま -->
+<link rel="manifest" href="manifest-master.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="SCGマスター">
 <!--
   マスターのスマホ画面：HR で「アンケートを出したか」を確かめる — 2026-11-19
   デザイン案＝Artifacts「マスター スマホ画面（HRの提出確認）」①ホーム ②クラスをえらぶ ③提出の状況 ④ぜんたい
@@ -193,6 +198,18 @@ h2.h-rest{color:var(--rest)} h2.h-ok{color:var(--ok)}
 .spw-msg{font-size:14px;line-height:1.6;min-height:0}
 .spw-msg.err{color:#b42318}
 .spw-note{margin:0;font-size:12px;color:var(--sub);line-height:1.7}
+/* 学生が読むお知らせ（先生向けに見せる・2026-12-03）。文は assets/policy-notice.js の1か所 */
+.rn{background:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.rn-lead{margin:0;font-size:14px;line-height:1.7;background:#F5EEF4;border-radius:12px;padding:12px 14px}
+.rn-langs{display:flex;flex-wrap:wrap;gap:6px}
+.rn-langs button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.rn-langs button[aria-pressed="true"]{background:var(--pp);border-color:var(--pp);color:#fff}
+.rn-title{margin:4px 0 0;font-size:18px;font-weight:800;line-height:1.5}
+.rn .pn-h{margin:8px 0 0;font-size:16px;font-weight:800;line-height:1.5}
+.rn .pn-p{margin:0;font-size:15px;line-height:1.8}
+.rn .pn-ul{margin:0;padding-left:1.3em;font-size:15px;line-height:1.8}
+.rn .pn-todo{background:#FFF1B8}
+.rn-ok{min-height:52px;border-radius:14px;border:0;background:var(--pp);color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:6px}
 </style>
 </head>
 <body>
@@ -207,6 +224,7 @@ h2.h-rest{color:var(--rest)} h2.h-ok{color:var(--ok)}
     <div class="who" id="menu-who"></div>
     <button class="sub-go" type="button" id="menu-reload">最新にする</button>
     <button class="sub-go" type="button" id="menu-pw">パスワードを変える</button>
+    <button class="sub-go" type="button" id="menu-rn">学生が読むお知らせ</button>
     <a class="sub-go" href="master.html" style="text-decoration:none">PC のマスター画面へ</a>
     <button class="sub-go" type="button" id="menu-logout">ログアウト</button>
     <button class="sub-go" type="button" id="menu-close">閉じる</button>
@@ -920,12 +938,50 @@ function viewPassword(forced){
   const m = $("main"); m.replaceChildren();
   StaffPassword.render(m, {
     forced,
-    onDone: async () => { await boot(); toast(StaffPassword.DONE); },
+    // はじめての決め直しのあとは、学生と同じ順に「お知らせ」を1回見せる（2026-12-03 きあ）。記録は残さない
+    onDone: async () => { if(forced && NT){ viewReadNotice(true); toast(StaffPassword.DONE); return; } await boot(); toast(StaffPassword.DONE); },
     onCancel: () => { route(); },
     onLogout: () => { api.logout(); location.hash = ""; location.reload(); },
   });
 }
 $("menu-pw").onclick = () => { $("menu").hidden = true; if(DEMO) return; viewPassword(false); };
+
+/* 学生が読むお知らせ（先生向け・2026-12-03 きあ）
+   ・先生が、はじめてのログインで学生と同じ流れ（決め直し → お知らせ）を体験し、12/15 の HR で「学生が何を読んだか」を説明できるように
+   ・文は policy-notice.js の1か所（学生の画面と同じもの）。ready が false でも先生には見せる（学生に出すかどうかとは別）
+   ・「読みました」は記録しない（notice_acks は学生の記録）。ホームへ進むだけ
+   ・after＝はじめての決め直しの直後（戻る先が無いので、ボタンで先へ進む）／false＝メニューから読み直す */
+let rnLang = "ja";
+function viewReadNotice(after){
+  clearInterval(timer);
+  $("menu").hidden = true;
+  header({ title: "学生が読むお知らせ", tag: "MASTER" });
+  $("tabs").hidden = true;
+  const m = $("main"); m.replaceChildren();
+  const box = el("section", "rn"); box.id = "rn";
+  box.appendChild(el("p", "rn-lead", "学生は、はじめてのログインでパスワードを決め直したあと、この画面を1回だけ読み、「よみました」を押します。12/15 の HR で学生に聞かれたら、この中身です。下のボタンで言語を切り替えられます（学生も自分の言語で読めます）。"));
+  const langs = el("div", "rn-langs"); box.appendChild(langs);
+  const body = el("div"); box.appendChild(body);
+  const draw = () => {
+    langs.replaceChildren();
+    NT.langs().forEach(([code, name]) => { const b = el("button", null, name); b.type = "button"; b.setAttribute("aria-pressed", String(code === rnLang));
+      b.onclick = () => { rnLang = code; draw(); }; langs.appendChild(b); });
+    body.replaceChildren();
+    body.lang = rnLang;
+    body.appendChild(el("h2", "rn-title", NT.tx(NT.title, rnLang)));
+    NT.render(body, rnLang);
+  };
+  draw();
+  const ok = el("button", "rn-ok", after ? "読みました（ホームへ進む）" : "ホームへ戻る"); ok.type = "button"; ok.id = "rn-ok";
+  ok.onclick = async () => {
+    if(after){ await boot(); return; }                         // まだホームを読んでいない
+    if(location.hash.replace(/^#\/?/, "")) location.hash = "#/"; else route();   // # が変わると route が走る
+  };
+  box.appendChild(ok);
+  m.appendChild(box);
+  window.scrollTo(0, 0);
+}
+$("menu-rn").onclick = () => { if(!NT) return; viewReadNotice(false); };
 
 async function boot(){
   $("main").replaceChildren(el("div", "empty", "読み込み中…"));
