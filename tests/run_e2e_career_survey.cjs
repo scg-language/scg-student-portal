@@ -161,6 +161,12 @@ async function main(){
   await check('Legacy empty answers still reject','!document.getElementById("scr-survey").hidden&&document.getElementById("survey-msg").textContent.length>0');
   await set('job','Offline test job');await click('#btn-survey-submit');
   await check('Legacy one-answer submission still succeeds','offlineCalls.length===2&&offlineCalls[1].body.answers.job==="Offline test job"');
+  // 12/4 きあ：12月の版（しんろアンケート 1かいめ）は onePage＝見出しごとに分けず1ページ（見直しで行ったり来たりしない）
+  await evaluate('(()=>{const def=SURVEYS.find(s=>s.key==="shinro_2026_dec_v1");window.decRound={round_id:"00000000-0000-0000-0000-000000000003",survey_key:def.key,title:"Offline dec",def};openSurvey(decRound);})()');
+  await check('December survey (onePage) shows every section on one page','surveyForm.pages().length>1&&!surveyPaged()&&document.getElementById("survey-prog").hidden&&document.getElementById("btn-survey-next").hidden&&document.getElementById("btn-survey-prev").hidden&&!document.getElementById("btn-survey-submit").hidden');
+  await check('December survey: questions of the last section are on screen too','Array.from(document.querySelectorAll("#survey-fields .sv-question")).filter(x=>!x.hidden).every(x=>x.getClientRects().length>0)&&document.querySelectorAll("#survey-fields .sv-section").length===surveyForm.pages().length');
+  await click('#btn-survey-submit');
+  await check('December survey: empty submit marks the first missing question and stays','!document.getElementById("scr-survey").hidden&&document.getElementById("sv-jlpt_level").getAttribute("aria-invalid")==="true"&&offlineCalls.length===2');
   await evaluate('surveyDrafts.set("offline-test",{job:"temporary"});show("scr-mypage")');
   await click('#btn-logout');
   await check('Logout clears all in-memory survey drafts','surveyDrafts.size===0&&surveyForm===null&&curRound===null&&!document.getElementById("scr-login").hidden');

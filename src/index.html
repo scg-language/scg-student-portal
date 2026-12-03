@@ -2263,7 +2263,9 @@ $("btn-gosurvey").onclick = async ()=>{
    ★下書きは画面内のメモリだけ（surveyDrafts）。端末には保存しない＝「途中保存されます」とはうたわない。 */
 let surveyPage = 0;
 let surveySnap = "";            // 開いた時点の答え。× で「まだ送っていない変更」があるかを見る
-const surveyPaged = () => !!surveyForm && surveyForm.pages().length > 1;
+/* 定義に onePage:true があれば、見出し（①②…）ごとに分けず1ページで出す（12/4 きあ：必須が多いと、見直しで
+   「まえへ」「つぎへ」を行ったり来たりする。スクロールで全部見直せる方がよい）。抜けは送信のとき最初の抜けへ送る */
+const surveyPaged = () => !!surveyForm && !(curRound && curRound.def && curRound.def.onePage) && surveyForm.pages().length > 1;
 function surveyDirty(){ return !!surveyForm && JSON.stringify(surveyForm.read()) !== surveySnap; }
 function leaveSurvey(){
   if(curRound && surveyForm) surveyDrafts.set(surveyDraftKey(curRound),surveyForm.read());

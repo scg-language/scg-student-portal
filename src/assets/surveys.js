@@ -381,6 +381,7 @@ const SURVEYS = [
     studentIdentity: true, sb: "Career", color: "#2f9e44",
     // 12/4 きあ：アンケートの名前に月はいらない＝何回目かだけ。いつ・どのクラスに出したかは「回の名前」に書く（例「12月 B1-B15 対象」）
     title: { ja: "しんろアンケート 1かいめ", en: "Career survey (1st)" },
+    onePage: true,   // 12/4 きあ：4ページに分けず1ページ（見直しで行ったり来たりしない）。index.html の surveyPaged()
     desc: { ja: "しんがく・しごとの きぼう、おかね、めんだん", en: "Your future plans, study costs and guidance needs" },
     intro: {
       ja: "いまの かんがえを こたえて ください。まだ きまって いない ときは、「まだ きまって いない」を えらべます。<br>この アンケートは、しんろの そうだんの じゅんびに つかいます。しめきりまでは、なんかいでも だしなおせます。",
