@@ -611,11 +611,44 @@
       b.appendChild(mk("span", "qs", q.sl || (q.l && q.l.ja) || q.k));
       b.appendChild(mk("span", "tag gr", TYPE_JA[q.t] || q.t || ""));
       if ((q.o || []).some(o => o.flag)) b.appendChild(mk("span", "tag or", "旗"));
-      b.onclick = () => { B.i = i; build(); };
+      // 12/4 きあ：左で選んだ質問へ、右のスマホの見本も動く。見本は作り直さない（選んだ答えが消えないように）
+      b.onclick = () => {
+        B.i = i;
+        list.querySelectorAll(".qi").forEach((x, j) => x.classList.toggle("on", j === i));
+        bldDetail(def);
+        bldFocus(def, q);
+      };
       list.appendChild(b);
     });
     bldDetail(def);
     bldPreview();
+  }
+  /* 右のスマホの見本で、その質問まで送る。選んだときだけ出る質問（showWhen）は、出る条件の答えを見本の中で選んで出してから送る
+     （条件が何段でもさかのぼる）。見本の中の答えはどこにも保存されない。印は枠線だけ＝幅や並びを変えない */
+  function bldFocus(def, q) {
+    const box = byId("bld-preview"), phone = box.closest(".phone") || box;
+    const row = k => box.querySelector('[data-question="' + k + '"]');
+    const reveal = (x, depth) => {
+      if (!x || !x.showWhen || depth > 5) return;
+      const dep = (def.q || []).find(y => y.k === x.showWhen.key);
+      reveal(dep, depth + 1);
+      const ctl = box.querySelector("#sv-" + x.showWhen.key);
+      if (!ctl) return;
+      if (ctl.matches("select")) {
+        if (ctl.value !== x.showWhen.is) { ctl.value = x.showWhen.is; ctl.dispatchEvent(new Event("change", { bubbles: true })); }
+      } else {
+        const opt = Array.from(ctl.querySelectorAll("input")).find(el => el.value === x.showWhen.is);
+        if (opt && !opt.checked) opt.click();
+      }
+    };
+    let el = row(q.k);
+    if (el && el.hidden) { reveal(q, 0); el = row(q.k); }
+    if (!el || el.hidden) return;
+    const top = el.getBoundingClientRect().top - phone.getBoundingClientRect().top + phone.scrollTop - 12;
+    phone.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    box.querySelectorAll(".bld-hit").forEach(x => x.classList.remove("bld-hit"));
+    el.classList.add("bld-hit");
+    clearTimeout(bldFocus.t); bldFocus.t = setTimeout(() => el.classList.remove("bld-hit"), 1800);
   }
   function bldDetail(def) {
     const q = (def.q || [])[B.i], box = byId("bld-detail");
