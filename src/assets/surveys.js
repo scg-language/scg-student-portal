@@ -152,7 +152,9 @@ const SURVEYS = [
   // 2026-11-15: previewOnly を外し、回を作れば学生のアプリに出るようにした。
   /* flag: "理由" ＝ 管理画面の結果で目立たせる選択肢（オレンジ・面談候補に入る。2026-11-16）。
      ★保存する値（v）は変えていない＝学生の画面と回答には影響しない。どれに付けるかは進路指導部で見直してよい。 */
-  { key: "shinro_2027_jan_v1", schemaVersion: 1,
+  // 12/4 きあ「1月版はいらない」（12月の版＝しんろアンケート 1かいめ を使う）。消さずに retired：
+  // 「アンケートを 作る」の一覧では「しまった」へ・回は はじめられない。前の回の結果は「アンケート 結果」で今までどおり見られる
+  { key: "shinro_2027_jan_v1", schemaVersion: 1, retired: true,
     studentIdentity: true, sb: "Career", color: "#2f9e44",
     title: { ja: "進路アンケート（2027年1月）", en: "Career survey (January 2027)" },
     desc: { ja: "進学・就職の希望、費用、面談について", en: "Your future plans, study costs and guidance needs" },

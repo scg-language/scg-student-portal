@@ -127,6 +127,15 @@ async function main() {
     await pause(900);
     await check('F1 「1」を押すと上のほうへ戻る', phoneTop + ' < 400');
 
+    // R もう使わないアンケート（retired＝1月の版）は「しまった」の組・回をはじめられない（12/4 きあ「1月版はいらない」）
+    await check('R 1月の版は「しまった」の組にある', '(()=>{const o=[...document.querySelectorAll("#bld-pick optgroup")].find(g=>g.querySelector("option[value=shinro_2027_jan_v1]"));return !!o&&o.label.includes("しまった")})()');
+    await check('R 12月の版は「決まった アンケート」の組', '(()=>{const o=[...document.querySelectorAll("#bld-pick optgroup")].find(g=>g.querySelector("option[value=shinro_2026_dec_v1]"));return !!o&&o.label.includes("決まった")})()');
+    await check('R 12月の版は「回を はじめる」が出る', 'document.getElementById("bld-start").hidden === false');
+    await ev('(()=>{const p=document.getElementById("bld-pick");p.value="shinro_2027_jan_v1";p.onchange();})()');
+    await pause(300);
+    await check('R 1月の版は「回を はじめる」が出ない', 'document.getElementById("bld-start").hidden === true');
+    await check('R 1月の版の説明は「もう使わない」', 'document.getElementById("bld-note").textContent.includes("もう使わない")');
+
     await check('S JS の例外 0件', String(exceptions.length === 0));
     if (exceptions.length) console.log('  例外: ' + exceptions.join(' / '));
   } finally {

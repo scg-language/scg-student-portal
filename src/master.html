@@ -2700,6 +2700,9 @@ async function renderSurveyRounds(){
 }
 
 $("sv-btn-newround").onclick = async ()=>{
+  // もう使わないアンケート（surveys.js の retired）では回をはじめない（12/4 きあ「1月版はいらない」）
+  const rd = SURVEYS.find(s=>s.key===svKey);
+  if(rd && rd.retired){ await askDialog({ title:"この アンケートは もう使いません", body:"「"+rd.title.ja+"」は しまってあります。新しい回は はじめられません（前の回の結果は見られます）。上で ほかの アンケートを 選んでください。", okText:"OK", cancelText:"閉じる" }); return; }
   const r = await openSurveyRoundDialog(svKey);
   if(!r) return;
   await renderSurveyRounds();

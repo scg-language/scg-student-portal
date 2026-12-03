@@ -514,7 +514,9 @@
     pick.replaceChildren();
     const groups = [["code", "決まった アンケート（コード）"], ["published", "画面で 作った：公開中"], ["draft", "画面で 作った：下書き"], ["archived", "画面で 作った：しまった"]];
     groups.forEach(([g, label]) => {
-      const rows = items.filter(x => (g === "code" ? x.source === "code" : x.source === "db" && x.status === g));
+      // コードの定義でも retired（status=archived）は「しまった」の組へ
+      const rows = items.filter(x => (g === "code" ? x.source === "code" && x.status !== "archived"
+        : g === "archived" ? x.status === "archived" : x.source === "db" && x.status === g));
       if (!rows.length) return;
       const og = mk("optgroup"); og.label = label;
       rows.forEach(x => { const o = mk("option", null, x.def.title.ja || x.key); o.value = x.key; og.appendChild(o); });
@@ -532,13 +534,15 @@
     show("bld-publish", m && db && x.status !== "published");
     show("bld-unpublish", m && db && x.status === "published" && !locked);
     show("bld-archive", m && db && x.status !== "archived" && !locked);
-    show("bld-start", !!x && (x.source === "code" || x.status === "published"));
+    show("bld-start", !!x && x.status === "published");   // コードの定義は published（retired だけ archived）
     const st = byId("bld-state"); st.replaceChildren();
     if (x) {
-      st.appendChild(mk("span", "tag " + (x.source === "code" ? "gr" : x.status === "published" ? "ok" : "or"), x.source === "code" ? "コードの定義" : STATUS_JA[x.status]));
+      st.appendChild(mk("span", "tag " + (x.source === "code" ? "gr" : x.status === "published" ? "ok" : "or"), x.source === "code" ? (x.status === "archived" ? "コードの定義・しまった" : "コードの定義") : STATUS_JA[x.status]));
       if (db) st.appendChild(mk("span", "tag gr", locked ? "回 " + x.rounds + "本＝直せません" : "まだ回は ありません"));
     }
-    byId("bld-note").textContent = !x ? "" : x.source === "code"
+    byId("bld-note").textContent = !x ? "" : x.source === "code" && x.status === "archived"
+      ? "もう使わない アンケートです（コードで しまってあります）。回は はじめられません。前の回の結果は「アンケート 結果」で見られます。"
+      : x.source === "code"
       ? "この アンケートは assets/surveys.js に書いてあり、画面では直せません。中身の確認・見え方・回をはじめるができます。にた物を作るときは「複製して 作る」。"
       : x.status === "draft" ? "下書きです。学生には まだ出ません。「公開する」を押すと「回を はじめる」で配れるようになります。"
       : x.status === "archived" ? "しまってあります（一覧から隠しているだけ・消えていません）。使うときは「下書きに もどす」。"

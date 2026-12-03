@@ -68,7 +68,8 @@
   const row = key => state.rows.find(r => r.survey_key === key) || null;
   /* 一覧に出す順＝コードの定義 → 画面で作った公開中 → 下書き → しまったもの */
   function list() {
-    const code = SURVEYS.filter(s => !s._db).map(def => ({ key: def.key, def, source: "code", status: "published", rounds: null }));
+    // retired のコードの定義は「しまった」扱い（回をはじめられない・前の結果は見られる）
+    const code = SURVEYS.filter(s => !s._db).map(def => ({ key: def.key, def, source: "code", status: def.retired ? "archived" : "published", rounds: null }));
     const order = { published: 0, draft: 1, archived: 2 };
     const db = state.rows.slice().sort((a, b) => order[a.status] - order[b.status])
       .map(r => ({ key: r.survey_key, def: r.def, source: "db", status: r.status, rounds: state.rounds[r.survey_key] || 0, row: r }));
