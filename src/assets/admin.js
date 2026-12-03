@@ -599,15 +599,18 @@
     const def = bdef(), list = byId("bld-list");
     list.replaceChildren();
     if (!def) { byId("bld-detail").replaceChildren(); byId("bld-preview").replaceChildren(); return; }
-    let sec = null;
+    let sec = null, n = 0;
+    /* 番号は学生の画面（survey-form.js の updateVisibility）と同じ数え方：いつも出ている質問だけに付ける。
+       選んだときだけ出る質問（showWhen）は番号なしで字下げ（12/4 きあ：担任が「5ばんを見て」と言うときの番号をそろえる） */
+    B.nums = (def.q || []).map(q => (q.showWhen ? "" : String(++n)));
     (def.q || []).forEach((q, i) => {
       if ((q.section || "") !== sec) {
         sec = q.section || "";
         const s = (def.sections || []).find(x => x.key === sec);
         if (s) list.appendChild(mk("div", "sh", s.title.ja));
       }
-      const b = mk("button", "qi" + (i === B.i ? " on" : "")); b.type = "button";
-      b.appendChild(mk("span", "no", String(i + 1)));
+      const b = mk("button", "qi" + (q.showWhen ? " sub" : "") + (i === B.i ? " on" : "")); b.type = "button";
+      b.appendChild(mk("span", "no", B.nums[i]));
       b.appendChild(mk("span", "qs", q.sl || (q.l && q.l.ja) || q.k));
       b.appendChild(mk("span", "tag gr", TYPE_JA[q.t] || q.t || ""));
       if ((q.o || []).some(o => o.flag)) b.appendChild(mk("span", "tag or", "旗"));
@@ -654,7 +657,8 @@
     const q = (def.q || [])[B.i], box = byId("bld-detail");
     if (!q) { box.innerHTML = '<div class="muted">質問がありません。</div>'; return; }
     const dep = q.showWhen ? (def.q.find(x => x.k === q.showWhen.key) || {}) : null;
-    let html = '<h2 style="margin:0 0 12px;font-size:1.05rem;">' + (B.i + 1) + ". " + h(q.l ? q.l.ja : q.k) + "</h2><dl>"
+    const no = (B.nums || [])[B.i];
+    let html = '<h2 style="margin:0 0 12px;font-size:1.05rem;">' + (no ? no + ". " : "") + h(q.l ? q.l.ja : q.k) + "</h2><dl>"
       + "<dt>English</dt><dd>" + h(q.l ? (q.l.en || "（なし）") : "") + "</dd>"
       + "<dt>教師画面での名前</dt><dd>" + h(q.sl || "") + "</dd>"
       + "<dt>答え方</dt><dd>" + h(TYPE_JA[q.t] || q.t || "") + (q.maxLength ? "（" + q.maxLength + "字まで）" : "") + "</dd>"

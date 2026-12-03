@@ -101,7 +101,13 @@ async function main() {
     record('F1 ページ全体は動かしていない', (await ev('window.scrollY')) === winY0);
     await check('F4 その質問に印（枠線）', q('#bld-preview [data-question=education]') + '.classList.contains("bld-hit")');
     await check('F4 左の一覧で選んだものが「on」', 'document.querySelectorAll("#bld-list .qi")[' + idx('education') + '].classList.contains("on") && document.querySelectorAll("#bld-list .qi.on").length === 1');
-    await check('F4 真ん中の説明もその質問', 'document.querySelector("#bld-detail h2").textContent.startsWith("' + (idx('education') + 1) + '. ")');
+    // 番号は学生の画面と同じ（いつも出ている質問だけを数える）
+    const def = await ev('SurveyDB.find("shinro_2026_dec_v1").def.q.map(x=>!!x.showWhen)');
+    const stuNo = k => def.slice(0, idx(k) + 1).filter(s => !s).length;
+    await check('F4 真ん中の説明もその質問（番号は学生の画面と同じ）', 'document.querySelector("#bld-detail h2").textContent.startsWith("' + stuNo('education') + '. ")');
+    await check('N 左の番号＝見本の番号（最終学歴）', 'document.querySelectorAll("#bld-list .qi")[' + idx('education') + '].querySelector(".no").textContent.trim() + ". " === ' + q('#bld-preview [data-question=education] .sv-qno') + '.textContent');
+    await check('N 選んだときだけ出る質問は、左でも番号なし・字下げ', '(()=>{const b=document.querySelectorAll("#bld-list .qi")[' + idx('jft_score') + '];return b.classList.contains("sub") && b.querySelector(".no").textContent === ""})()');
+    await check('N 番号に抜けや重なりがない（1から順）', '(()=>{const n=[...document.querySelectorAll("#bld-list .qi .no")].map(x=>x.textContent).filter(Boolean).map(Number);return n.every((x,i)=>x===i+1)})()');
     await shot('f1_education.png');
 
     // F2 選んだときだけ出る質問（JFT-Basic の点数）

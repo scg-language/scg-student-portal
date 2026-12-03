@@ -213,6 +213,10 @@ body.admui .mockflag{display:block;background:var(--or-l);color:var(--or-ink);bo
 .bld .qi.on{background:var(--pp-l);color:var(--pp);font-weight:800;}
 .bld .qi .no{color:var(--sub);font-size:.72rem;width:22px;flex:none;}
 .bld .qi .qs{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* 選んだときだけ出る質問：番号なし・字下げ（学生の画面と同じ見え方・12/4） */
+.bld .qi.sub .qs{padding-left:14px;color:var(--sub);}
+.bld .qi.sub .qs::before{content:"└ ";}
+.bld .qi.sub.on .qs{color:var(--pp);}
 .bld .sh{font-size:.74rem;font-weight:800;color:var(--sub);padding:10px 10px 4px;}
 .bld dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 14px;margin:0;font-size:.88rem;}
 .bld dt{color:var(--sub);font-weight:700;}
