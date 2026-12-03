@@ -281,6 +281,8 @@
     </div>
     <div class="sv-prog" id="survey-prog" hidden><i id="survey-prog-bar"></i></div>
     <div class="panel">
+      <!-- 2026-12-04：訳のあるアンケートだけ、この画面で言語を選べる（お知らせと同じ形。ポータルのほかの画面は変えない） -->
+      <button type="button" class="nt-lang" id="btn-sv-lang" hidden>ことば ・ Language</button>
       <div id="survey-intro" style="font-size:.9rem;color:var(--sub);line-height:1.85;margin-bottom:18px;"></div>
       <div id="survey-fields"></div>
       <div class="msg" id="survey-msg"></div>
@@ -1288,6 +1290,7 @@
 <script src="assets/japan-map-data.js"></script>
 <script src="assets/japan-map.js"></script>
 <script src="assets/survey-form.js"></script>
+<script src="assets/survey-langs.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const screens = ["scr-login","scr-mypage","scr-settings","scr-quizlist","scr-quiz","scr-result","scr-surveylist","scr-survey","scr-survey-done","scr-password","scr-notice"];
@@ -2267,6 +2270,57 @@ let surveySnap = "";            // 開いた時点の答え。× で「まだ送
    「まえへ」「つぎへ」を行ったり来たりする。スクロールで全部見直せる方がよい）。抜けは送信のとき最初の抜けへ送る */
 const surveyPaged = () => !!surveyForm && !(curRound && curRound.def && curRound.def.onePage) && surveyForm.pages().length > 1;
 function surveyDirty(){ return !!surveyForm && JSON.stringify(surveyForm.read()) !== surveySnap; }
+/* ---- アンケートの言語（2026-12-04 きあ：12月の進路アンケートを9言語で出す）----
+   お知らせと同じ考え方：アンケートの画面だけで切り替える（svLang）。ポータルのほかの画面の言語（LANG）は変えない
+   （11/23 決定。ポータル全体は日本語・英語のまま）。選べるのは、その定義に訳が入っている言語だけ（title に その言語がある）。
+   選んだ言語は端末に覚える（sp_sv_lang）＝次のアンケートも同じ言語で開く。ヘッダーでポータルの言語を変えたら、それに従う */
+let svLang = null;
+function svCodes(def){
+  return ["ja","en"].concat(LANGS.map(l=>l.code).filter(c=>c!=="ja" && c!=="en" && def && def.title && def.title[c]));
+}
+function svPick(def){
+  const ok = svCodes(def); let saved = null;
+  try{ saved = localStorage.getItem("sp_sv_lang"); }catch(e){}
+  if(svLang && ok.includes(svLang)) return svLang;
+  if(saved && ok.includes(saved)) return saved;
+  return ok.includes(LANG) ? LANG : "ja";
+}
+function svT(key, vars){      // アンケートの画面の文（無ければ日本語）
+  const L = svLang || LANG;
+  // 訳は assets/survey-langs.js の SV_UI が先。無ければポータルの I18N → 英語（日本語・英語以外のとき）→ 日本語
+  let s = window.SV_UI && SV_UI[L] && SV_UI[L][key];
+  if(s == null) s = I18N[L] && I18N[L][key];
+  if(s == null && L !== "ja") s = I18N.en[key];
+  if(s == null) s = I18N.ja[key];
+  if(s == null) s = key;
+  if(vars) Object.keys(vars).forEach(k => { s = s.split("{"+k+"}").join(vars[k]); });
+  return s;
+}
+function svTx(obj){
+  if(obj == null) return "";
+  if(typeof obj === "string") return obj;
+  const L = svLang || LANG;
+  return obj[L] != null ? obj[L] : (obj.ja != null ? obj.ja : "");
+}
+function svLangName(code){ const l = LANGS.find(x=>x.code===code); return l ? l.native : code; }
+$("btn-sv-lang").onclick = () => sheet.open(body => {
+  const r = curRound; if(!r) return;
+  const h = el("div","sh-title", "ことば ・ Language"); h.id = "sheet-title"; body.append(h);
+  const list = el("div","sh-list"); list.id = "sv-langs";
+  svCodes(r.def).forEach(code => {
+    const b = el("button"); b.type = "button"; b.dataset.code = code; b.lang = code;
+    b.append(el("span","nat", svLangName(code)));
+    if(code === svLang) b.append(el("span","ck","✓"));
+    b.setAttribute("aria-pressed", String(code === svLang));
+    b.onclick = () => {
+      const keep = surveyForm ? surveyForm.read() : {};
+      svLang = code; try{ localStorage.setItem("sp_sv_lang", code); }catch(e){}
+      sheet.close(); openSurvey(r, keep, surveyPage); window.scrollTo(0,0);
+    };
+    list.append(b);
+  });
+  body.append(list);
+});
 function leaveSurvey(){
   if(curRound && surveyForm) surveyDrafts.set(surveyDraftKey(curRound),surveyForm.read());
   clearMsg("surveylist-msg"); renderSurveyList(); show("scr-surveylist");
@@ -2274,12 +2328,12 @@ function leaveSurvey(){
 $("btn-survey-back").onclick = ()=>{
   if(!surveyDirty()){ leaveSurvey(); return; }
   sheet.open(body => {
-    const h = el("div","sh-title", t("sv.quit.q")); h.id = "sheet-title";
-    body.append(h, el("p","sh-text", t("sv.quit.body")));
+    const h = el("div","sh-title", svT("sv.quit.q")); h.id = "sheet-title";
+    body.append(h, el("p","sh-text", svT("sv.quit.body")));
     const act = el("div","sh-actions");
-    const quit = sheetButton("quiet warn", t("sv.quit.yes"), () => { sheet.close(true); leaveSurvey(); });
+    const quit = sheetButton("quiet warn", svT("sv.quit.yes"), () => { sheet.close(true); leaveSurvey(); });
     quit.id = "sheet-quit";
-    act.append(sheetButton("primary", t("sv.quit.no")), quit);
+    act.append(sheetButton("primary", svT("sv.quit.no")), quit);
     body.append(act);
   });
 };
@@ -2287,7 +2341,9 @@ $("btn-survey-back").onclick = ()=>{
 function paintSurveyPage(){
   const paged = surveyPaged(), n = paged ? surveyForm.pages().length : 1, i = surveyPage;
   if(paged) surveyForm.showPage(i);
-  $("survey-step").textContent = paged ? t("sv.step",{n:i+1,t:n}) : "";
+  $("survey-step").textContent = paged ? svT("sv.step",{n:i+1,t:n}) : "";
+  $("btn-survey-prev").textContent = svT("sv.prevpage");
+  $("btn-survey-next").textContent = svT("sv.nextpage");
   $("survey-prog").hidden = !paged;
   $("survey-prog-bar").style.width = Math.round((i+1)/n*100) + "%";
   $("survey-intro").hidden = paged && i > 0;          // 説明は最初のページだけ
@@ -2298,12 +2354,12 @@ function paintSurveyPage(){
 }
 function gotoSurveyPage(i){
   surveyPage = i; clearMsg("survey-msg"); surveyForm.clearErrors(); paintSurveyPage(); window.scrollTo(0,0);
-  if(curRound && respByRound[curRound.round_id] && i === 0) info("survey-msg",t("sv.prev"));
+  if(curRound && respByRound[curRound.round_id] && i === 0) info("survey-msg",svT("sv.prev"));
 }
 $("btn-survey-next").onclick = ()=>{
   if(!surveyForm) return;
   const errs = surveyForm.pageErrors(surveyPage);
-  if(errs.length){ surveyForm.showErrors(errs); err("survey-msg",t("sv.pageerr")); return; }
+  if(errs.length){ surveyForm.showErrors(errs); err("survey-msg",svT("sv.pageerr")); return; }
   gotoSurveyPage(surveyPage+1);
 };
 $("btn-survey-prev").onclick = ()=>{ if(surveyForm && surveyPage > 0) gotoSurveyPage(surveyPage-1); };
@@ -2317,17 +2373,25 @@ function openSurvey(r, draftAnswers, page){
   const prevRow = respByRound[r.round_id];
   const prev = fresh ? (surveyDrafts.get(surveyDraftKey(r)) || (prevRow ? (prevRow.answers || {}) : {})) : draftAnswers;
   const roundLabel = (r.title && r.title !== "常設") ? "　・　"+r.title : "";
-  $("survey-title").textContent = tx(s.title) + roundLabel;
-  $("survey-intro").textContent = tx(s.intro).replace(/<br\s*\/?>/gi,"\n");
+  svLang = svPick(s);
+  $("scr-survey").lang = svLang;
+  const many = svCodes(s).length > 2;   // 訳が日本語・英語だけの定義（今までのアンケート）は、ボタンを出さない
+  $("btn-sv-lang").hidden = !many;
+  // 画面の lang がネパール語などのとき、「ことば」の かなが別の字体で崩れる＝部分ごとに lang を付ける
+  const lb = $("btn-sv-lang"), j = el("span", null, "ことば"), n = el("span", null, svLangName(svLang));
+  j.lang = "ja"; n.lang = svLang;
+  lb.replaceChildren(j, document.createTextNode(" ・ Language："), n);
+  $("survey-title").textContent = svTx(s.title) + roundLabel;
+  $("survey-intro").textContent = svTx(s.intro).replace(/<br\s*\/?>/gi,"\n");
   $("survey-intro").style.whiteSpace="pre-line";
-  surveyForm = SurveyForm.mount($("survey-fields"),s,{lang:LANG,answers:prev,profile:api.profile});
+  surveyForm = SurveyForm.mount($("survey-fields"),s,{lang:svLang,answers:prev,profile:api.profile});
   if(fresh) surveySnap = JSON.stringify(surveyForm.read());
   surveyPage = Math.max(0, Math.min(page || 0, surveyForm.pages().length - 1));
   if(prevRow){
-    if(surveyPage === 0) info("survey-msg",t("sv.prev"));
-    $("btn-survey-submit").textContent = t("sv.resubmit");
+    if(surveyPage === 0) info("survey-msg",svT("sv.prev"));
+    $("btn-survey-submit").textContent = svT("sv.resubmit");
   }else{
-    $("btn-survey-submit").textContent = t("sv.submit");
+    $("btn-survey-submit").textContent = svT("sv.submit");
   }
   show("scr-survey");
   paintSurveyPage();
@@ -2345,7 +2409,7 @@ $("btn-survey-submit").onclick = async ()=>{
   }
   const ans = checked.answers;
   const btn=$("btn-survey-submit"), label = btn.textContent;
-  btn.disabled=true; btn.textContent=t("q.sending");
+  btn.disabled=true; btn.textContent=svT("q.sending");
   try{
     // student_id は送らない（DB側の既定値 auth.uid() = ログイン本人に固定される）。
     // 🔴 一意制約は (student_id, round_id)。1人1本ではなく回ごとに1本
@@ -2358,7 +2422,7 @@ $("btn-survey-submit").onclick = async ()=>{
     renderSurveyBadge();
     showSurveyDone(r);
   }catch(e){
-    err("survey-msg",t("q.fail",{msg:e.message}));
+    err("survey-msg",svT("q.fail",{msg:e.message}));
   }finally{ btn.disabled=false; btn.textContent=label; }
 };
 
@@ -2370,30 +2434,33 @@ function showSurveyDone(r){
   doneRound = r;
   const row = respByRound[r.round_id];
   const roundLabel = (r.title && r.title !== "常設") ? "・"+r.title : "";
-  $("svdone-name").textContent = tx(r.def.title) + roundLabel;
-  $("svdone-when").textContent = row ? t("sv.done.when",{d:fmtWhen(row.submitted_at)}) : "";
+  // 出し終わった画面も、アンケートで選んだ言語のまま（静的な文も、ここで貼り直す）
+  $("scr-survey-done").lang = svLang || LANG;
+  document.querySelectorAll("#scr-survey-done [data-i18n]").forEach(e => { e.textContent = svT(e.getAttribute("data-i18n")); });
+  $("svdone-name").textContent = svTx(r.def.title) + roundLabel;
+  $("svdone-when").textContent = row ? svT("sv.done.when",{d:fmtWhen(row.submitted_at)}) : "";
   show("scr-survey-done");
 }
 function openSurveyCopy(r){
   const row = respByRound[r.round_id]; if(!row) return;
-  const items = SurveyForm.describe(r.def, row.answers || {}, LANG);
+  const items = SurveyForm.describe(r.def, row.answers || {}, svLang || LANG);
   sheet.open(body => {
-    const h = el("div","sh-title", t("sv.copy.t")); h.id = "sheet-title";
-    body.append(h, el("div","sh-sub", tx(r.def.title) + "　" + fmtWhen(row.submitted_at)));
+    const h = el("div","sh-title", svT("sv.copy.t")); h.id = "sheet-title";
+    body.append(h, el("div","sh-sub", svTx(r.def.title) + "　" + fmtWhen(row.submitted_at)));
     const box = el("div","sv-copy"); box.id = "sv-copy"; let sec = null;
     items.forEach(it => {
       if(it.section && it.section !== sec){ box.append(el("div","sv-copy-sec", it.section)); sec = it.section; }
       const d = el("div","sv-copy-row");
-      d.append(el("div","q", it.label), el("div", it.value ? "a" : "a none", it.value || t("sv.copy.empty")));
+      d.append(el("div","q", it.label), el("div", it.value ? "a" : "a none", it.value || svT("sv.copy.empty")));
       box.append(d);
     });
-    body.append(box, sheetButton("quiet", t("sheet.close")));
+    body.append(box, sheetButton("quiet", svT("sv.close")));
   });
 }
 $("btn-svdone-view").onclick = ()=>{ if(doneRound) openSurveyCopy(doneRound); };
 $("btn-svdone-list").onclick = ()=>{
   const r = doneRound; clearMsg("surveylist-msg"); renderSurveyList(); show("scr-surveylist");
-  if(r) info("surveylist-msg",t("sv.received",{title:tx(r.def.title)}));
+  if(r) info("surveylist-msg",svT("sv.received",{title:svTx(r.def.title)}));
 };
 $("btn-svdone-home").onclick = ()=>{ goMyPage(); };
 
@@ -2416,6 +2483,8 @@ window.addEventListener("sp:lang", ()=>{
   if(!$("scr-quiz").hidden && questions.length) render();
   if(!$("scr-result").hidden && lastResult) showResult(lastResult);
   if(!$("scr-surveylist").hidden) renderSurveyList();
+  svLang = null;   // ヘッダーでポータルの言語を変えたら、アンケートもそれに従う
+  try{ localStorage.removeItem("sp_sv_lang"); }catch(e){}
   if(!$("scr-survey").hidden && curRound){
     const keep = surveyForm ? surveyForm.read() : {};
     openSurvey(curRound,keep,surveyPage); // Arrays, hidden drafts and the current page survive language changes.

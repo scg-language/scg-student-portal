@@ -349,7 +349,7 @@ body.sp #scr-password .set-out{margin-top:14px;}
 body.sp #scr-password .set-out{width:100%;}
 
 /* はじめのお知らせ（個人情報のあつかい・2026-11-22）。読む画面なので、行間を広く・字を大きめに */
-body.sp #scr-notice .nt-lang{display:block;margin:0 0 12px auto;background:#fff;border:1.5px solid #D1D5DB;border-radius:99px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:700;color:#374151;cursor:pointer;}
+body.sp #scr-survey .nt-lang,body.sp #scr-notice .nt-lang{display:block;margin:0 0 12px auto;background:#fff;border:1.5px solid #D1D5DB;border-radius:99px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:700;color:#374151;cursor:pointer;}
 body.sp #scr-notice .nt-sub{font-size:.9rem;color:#4B5563;margin:4px 0 12px;}
 body.sp #scr-notice .nt-changed{background:#FEF3C7;color:#78350F;border-radius:12px;padding:10px 12px;font-size:.9rem;font-weight:700;line-height:1.7;margin:0 0 12px;}
 body.sp #scr-notice .nt-body{font-size:1rem;line-height:1.95;margin:0 0 16px;overflow-wrap:anywhere;}

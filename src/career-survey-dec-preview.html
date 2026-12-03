@@ -20,7 +20,7 @@ body{background:#eef2f7;color:#10161c;font-size:17px}
 <body>
 <header class="preview-header"><h1 id="preview-heading">進路アンケート（1回目）の確認</h1><p id="preview-caption">現在の1年生全員向け／2026年12月15日のHRで実施予定の版です。</p></header>
 <main class="preview-main">
-<div class="preview-tools"><button id="preview-ja" type="button" aria-pressed="true">日本語</button><button id="preview-en" type="button" aria-pressed="false">English</button></div>
+<div class="preview-tools"><button id="preview-ja" type="button" aria-pressed="true">日本語</button><button id="preview-en" type="button" aria-pressed="false">English</button><button id="preview-zh" type="button" aria-pressed="false" lang="zh">中文</button><button id="preview-ne" type="button" aria-pressed="false" lang="ne">नेपाली</button><button id="preview-my" type="button" aria-pressed="false" lang="my">မြန်မာ</button><button id="preview-si" type="button" aria-pressed="false" lang="si">සිංහල</button><button id="preview-bn" type="button" aria-pressed="false" lang="bn">বাংলা</button><button id="preview-vi" type="button" aria-pressed="false" lang="vi">Tiếng Việt</button><button id="preview-uz" type="button" aria-pressed="false" lang="uz">Oʻzbekcha</button></div>
 <div class="preview-warning" id="preview-warning">確認用画面です。実在の学生情報は使っていません。回答はサーバーやファイルへ保存されず、このページを閉じると消えます。</div>
 <section class="preview-card" id="preview-form-panel"><h2 id="preview-title"></h2><p class="preview-intro" id="preview-intro"></p><div id="preview-fields"></div><div id="preview-message" class="preview-message" role="alert" hidden></div><div class="preview-actions"><button id="preview-submit" class="preview-action primary" type="button">回答内容を確認する（保存しません）</button></div></section>
 <section class="preview-card" id="preview-receipt-panel" hidden><h2 id="receipt-title"></h2><p id="receipt-note"></p><dl class="preview-receipt" id="receipt-list"></dl><div class="preview-actions"><button id="preview-back" class="preview-action primary" type="button">回答画面に戻る</button></div></section>
@@ -29,11 +29,13 @@ body{background:#eef2f7;color:#10161c;font-size:17px}
 <script src="assets/japan-map-data.js"></script>
 <script src="assets/japan-map.js"></script>
 <script src="assets/survey-form.js"></script>
+<script src="assets/survey-langs.js"></script>
 <script>
 "use strict";
 /* 2026年12月の版の見本（1月の版は career-survey-preview.html）。実在の学生情報・通信は使わない */
 const definition=SURVEYS.find(s=>s.key==="shinro_2026_dec_v1");
 const profile={student_no:"DUMMY-DEC-001",display_name:"確認用の学生 / Preview student",class_name:"確認用クラス / Preview class"};
+const PREVIEW_LANGS=["ja","en","zh","ne","my","si","bn","vi","uz"];   // 2026-12-04 訳（assets/survey-langs.js）を見るため
 let previewLang="ja",formController=null,savedPreview=null;
 const previewText={
  ja:{heading:"進路アンケート（1回目）の確認",caption:"現在の1年生全員向け／2026年12月15日のHRで実施予定の版です。",warning:"確認用画面です。実在の学生情報は使っていません。回答はサーバーやファイルへ保存されず、このページを閉じると消えます。",submit:"回答内容を確認する（保存しません）",receipt:"回答内容の確認",note:"保存される項目の形を確認しています。本番への送信は行っていません。",back:"回答画面に戻る"},
@@ -42,11 +44,11 @@ const previewText={
 const get=id=>document.getElementById(id);
 function previewLabel(v){return v&&typeof v==="object"?(v[previewLang]||v.ja||v.en||""):String(v||"");}
 function mountPreview(answers){
- const tx=previewText[previewLang];document.documentElement.lang=previewLang;
+ const tx=previewText[previewLang]||previewText.en;   // 見本の枠（見出し・注意）は日本語・英語だけ。アンケートの中身は各言語document.documentElement.lang=previewLang;
  get("preview-heading").textContent=tx.heading;get("preview-caption").textContent=tx.caption;get("preview-warning").textContent=tx.warning;
  get("preview-title").textContent=previewLabel(definition.title);get("preview-intro").textContent=previewLabel(definition.intro);
  get("preview-submit").textContent=tx.submit;get("receipt-title").textContent=tx.receipt;get("receipt-note").textContent=tx.note;get("preview-back").textContent=tx.back;
- get("preview-ja").setAttribute("aria-pressed",String(previewLang==="ja"));get("preview-en").setAttribute("aria-pressed",String(previewLang==="en"));
+ PREVIEW_LANGS.forEach(c=>get("preview-"+c).setAttribute("aria-pressed",String(previewLang===c)));
  formController=SurveyForm.mount(get("preview-fields"),definition,{lang:previewLang,answers:answers||{},profile});
  get("preview-message").hidden=true;
 }
@@ -64,7 +66,7 @@ function switchPreviewLanguage(lang){
  const draft=formController?formController.read():{};previewLang=lang;mountPreview(draft);
  if(!get("preview-receipt-panel").hidden)showReceipt();
 }
-get("preview-ja").onclick=()=>switchPreviewLanguage("ja");get("preview-en").onclick=()=>switchPreviewLanguage("en");
+PREVIEW_LANGS.forEach(c=>{get("preview-"+c).onclick=()=>switchPreviewLanguage(c);});
 get("preview-submit").onclick=()=>{
  const result=formController.validate();
  if(!result.ok){formController.showErrors(result.errors);get("preview-message").textContent=result.errors[0].message;get("preview-message").hidden=false;return;}

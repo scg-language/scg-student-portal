@@ -167,6 +167,28 @@ async function main(){
   await check('December survey: questions of the last section are on screen too','Array.from(document.querySelectorAll("#survey-fields .sv-question")).filter(x=>!x.hidden).every(x=>x.getClientRects().length>0)&&document.querySelectorAll("#survey-fields .sv-section").length===surveyForm.pages().length');
   await click('#btn-survey-submit');
   await check('December survey: empty submit marks the first missing question and stays','!document.getElementById("scr-survey").hidden&&document.getElementById("sv-jlpt_level").getAttribute("aria-invalid")==="true"&&offlineCalls.length===2');
+  // 2026-12-04：訳のあるアンケートだけ、アンケートの画面で言語を選べる（ポータルの言語は変えない）
+  await evaluate('openSurvey(offlineRound)');
+  await check('Survey language button is hidden for a survey without translations (January)','document.getElementById("btn-sv-lang").hidden');
+  await evaluate('openSurvey(decRound);(()=>{const el=document.getElementById("sv-jlpt_level-n3")||document.querySelector("#sv-jlpt_level input[value=n3]");if(el){el.checked=true;el.dispatchEvent(new Event("change",{bubbles:true}));}})()');
+  await check('Survey language button is shown for the December survey','!document.getElementById("btn-sv-lang").hidden');
+  await click('#btn-sv-lang');
+  await check('Language sheet lists 9 languages','document.querySelectorAll("#sv-langs button").length===9');
+  await click('#sv-langs button[data-code="ne"]');
+  await check('Nepali: questions, buttons and screen language switch','document.getElementById("scr-survey").lang==="ne"&&/[\u0900-\u097F]/.test(document.querySelector("#survey-fields .sv-question").textContent)&&document.getElementById("btn-survey-submit").textContent===SV_UI.ne["sv.submit"]&&document.getElementById("survey-title").textContent.startsWith(SURVEYS.find(s=>s.key==="shinro_2026_dec_v1").title.ne)');
+  await check('Nepali: portal language stays English and the choice is remembered','LANG==="en"&&localStorage.getItem("sp_sv_lang")==="ne"&&document.getElementById("btn-sv-lang").textContent.includes("नेपाली")');
+  await check('Nepali: the answer chosen before switching is kept','surveyForm.read().jlpt_level==="n3"');
+  await click('#btn-survey-submit');
+  await check('Nepali: the refusal message is in Nepali','/[\u0900-\u097F]/.test(document.getElementById("survey-msg").textContent)');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await evaluate('window.scrollTo(0,0)');await screenshot('dec-nepali-mobile.png');
+  await check('Nepali mobile does not overflow page','document.documentElement.scrollWidth<=window.innerWidth+1');
+  for(const code of ['zh','my','si','bn','vi','uz']){
+    await evaluate('svLang="'+code+'";openSurvey(decRound,surveyForm.read(),0)');
+    await check('Survey opens in '+code+' with that language on the submit button','document.getElementById("scr-survey").lang==="'+code+'"&&document.getElementById("btn-survey-submit").textContent===SV_UI["'+code+'"]["sv.submit"]&&document.documentElement.scrollWidth<=window.innerWidth+1');
+  }
+  await evaluate('setLang("en")');
+  await check('Changing the portal language in the header resets the survey language','svLang==="en"&&document.getElementById("scr-survey").lang==="en"&&localStorage.getItem("sp_sv_lang")===null');
   await evaluate('surveyDrafts.set("offline-test",{job:"temporary"});show("scr-mypage")');
   await click('#btn-logout');
   await check('Logout clears all in-memory survey drafts','surveyDrafts.size===0&&surveyForm===null&&curRound===null&&!document.getElementById("scr-login").hidden');

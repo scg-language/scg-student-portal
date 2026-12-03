@@ -36,6 +36,8 @@
     number: "がくせき ばんごう", name: "なまえ", className: "クラス", advisor: "たんにん", unknown: "がっこうが かくにん します",
     num: "{min}から {max}までの すうじを いれて ください。", forgot: "おぼえていない"
   };
+  /* ほかの言語の決まり文句を足す（assets/survey-langs.js が読み込みのときに呼ぶ）。抜けたキーは英語→日本語で埋める */
+  function addMessages(lang, obj) { MESSAGES[lang] = Object.assign({}, MESSAGES.ja, MESSAGES.en, MESSAGES[lang] || {}, obj || {}); }
   function words(lang, def) { return def && def.easy && (lang || "ja") === "ja" ? EASY_JA : (MESSAGES[lang] || MESSAGES.ja); }
   function label(value, lang) {
     return value && typeof value === "object" ? (value[lang] || value.ja || value.en || "") : String(value || "");
@@ -322,12 +324,12 @@
       if (!Object.prototype.hasOwnProperty.call(values, q.k)) return;
       const say = value => plain(shown(def, value, lang));
       const v = values[q.k], pick = x => { const o = (q.o || []).find(o => o.v === x); return o ? say(o) : x; };
-      const text = Array.isArray(v) ? v.map(pick).join(lang === "ja" ? "、" : ", ")
+      const text = Array.isArray(v) ? v.map(pick).join(lang === "ja" || lang === "zh" ? "、" : ", ")
         : q.t === "select" ? (v ? pick(v) : "") : (q.t === "number" && v === UNKNOWN ? words(lang, def).forgot : v);
       const section = (def.sections || []).find(s => s.key === q.section);
       out.push({key: q.k, section: section ? say(section.title) : "", label: say(q.l), value: text});
     });
     return out;
   }
-  return {normalize, validate, isVisible, mount, validDate, describe, UNKNOWN, plain, fill};
+  return {normalize, validate, isVisible, mount, validDate, describe, UNKNOWN, plain, fill, addMessages};
 });
