@@ -377,7 +377,8 @@ const SURVEYS = [
   /* layout:"chips"＝選択肢を丸いチップで詰めて並べる（スマホ向け・2026-11-26 きあが案Cを選んだ）。見た目だけで、答えの値は同じ */
   SURVEYS.push({ key: "shinro_2026_dec_v1", schemaVersion: 1, easy: true, layout: "chips",
     studentIdentity: true, sb: "Career", color: "#2f9e44",
-    title: { ja: "しんろアンケート（2026年12月）", en: "Career survey (December 2026)" },
+    // 12/4 きあ：アンケートの名前に月はいらない＝何回目かだけ。いつ・どのクラスに出したかは「回の名前」に書く（例「12月 B1-B15 対象」）
+    title: { ja: "しんろアンケート 1かいめ", en: "Career survey (1st)" },
     desc: { ja: "しんがく・しごとの きぼう、おかね、めんだん", en: "Your future plans, study costs and guidance needs" },
     intro: {
       ja: "いまの かんがえを こたえて ください。まだ きまって いない ときは、「まだ きまって いない」を えらべます。<br>この アンケートは、しんろの そうだんの じゅんびに つかいます。しめきりまでは、なんかいでも だしなおせます。",

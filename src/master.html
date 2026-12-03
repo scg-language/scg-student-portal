@@ -658,6 +658,8 @@
             <button class="abtn pri" type="button" id="bld-start">この アンケートの 回を はじめる</button>
           </div>
         </div>
+        <!-- 12/4 きあ：知らせは上に大きく（下だと画面の外で見落とす） -->
+        <div class="msg" id="bld-msg" style="display:none;font-size:1.05rem;font-weight:700;padding:14px 18px;margin:0 0 12px;"></div>
         <div class="mockflag" id="bld-note"></div>
         <div class="bld" id="bld-view">
           <div class="col"><div id="bld-list"></div></div>
@@ -679,7 +681,6 @@
             <div class="note">入力すると すぐに ここへ 出ます（まだ保存していません）。</div>
           </div>
         </div>
-        <div class="msg" id="bld-msg" style="display:none;"></div>
       </div>
 
       <!-- ══ 学生（2026-11-16 管理⑤）══
@@ -832,8 +833,8 @@
 <dialog class="cfmdlg" id="svround-dlg">
   <h3 id="svround-title"></h3>
   <div class="field">
-    <label for="svround-name">回の名前（あとで見分ける題名。例: 2026年12月）</label>
-    <input type="text" id="svround-name" placeholder="例: 2026年12月">
+    <label for="svround-name">回の名前（あとで見分ける題名。いつ・どのクラスに出したか。例: 12月 B1-B15 対象）</label>
+    <input type="text" id="svround-name" placeholder="例: 12月 B1-B15 対象">
   </div>
   <div class="field">
     <label>対象クラス（複数選べます。1つも選ばなければ全員が対象）</label>

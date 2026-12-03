@@ -576,7 +576,7 @@
     document.querySelectorAll("[data-bld-lang]").forEach(b => { b.onclick = () => { B.lang = b.dataset.bldLang; document.querySelectorAll("[data-bld-lang]").forEach(x => x.classList.toggle("on", x === b)); bldPreview(); }; });
     byId("bld-start").onclick = async () => {
       const r = await openSurveyRoundDialog(B.key);
-      if (r) { try { await SurveyDB.saveRoundDef(r.round_id, r.survey_key); await SurveyDB.loadAll(); } catch (e) {} build(); showMsg("bld-msg", "「" + r.title + "」を はじめました" + (r.target_count != null ? "（" + r.target_count + "人対象）" : "") + "。結果は「アンケート 結果」で見られます。"); }
+      if (r) { try { await SurveyDB.saveRoundDef(r.round_id, r.survey_key); await SurveyDB.loadAll(); } catch (e) {} build(); showMsg("bld-msg", "「" + r.title + "」を はじめました" + (r.target_count != null ? "（" + r.target_count + "人対象）" : "") + "。結果は「アンケート 結果」で見られます。"); window.scrollTo(0, 0); }
     };
     byId("bld-new").onclick = () => bldOpenEditor(null, null, "新しい アンケートを 作る");
     byId("bld-copy").onclick = () => {
