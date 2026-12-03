@@ -427,6 +427,10 @@ const SURVEYS = [
         "受けたい試験名を記入してください", "しけんの なまえを かいて ください", "Enter the name of the exam", 200),
       { k: "education", t: "select", section: "current", required: true, sl: "母国の最終学歴",
         l: { ja: "母国で最後に卒業した学校", jy: "${国}(くに)で ${最後}(さいご)に ${卒業}(そつぎょう)した ${学校}(がっこう)", en: "What is the highest level of education you completed in your home country?" },
+        // 12/4 きあ：日本に来る前の日本語学校・エージェントの学校を答える学生が出そう。知りたいのは学歴（高校・専門・大学）
+        hint: { ja: "日本語学校・英語学校・エージェントの学校などは含めません。",
+          jy: "${日本語}(にほんご)の ${学校}(がっこう)・えいごの ${学校}(がっこう)・エージェントの ${学校}(がっこう)は いれません。",
+          en: "Do not include Japanese language schools, English schools, or agency schools." },
         o: [o("high_school", "高校卒業", "${高校}(こうこう)", "High school"),
           o("vocational_or_junior_college", "専門学校・短大卒業", "${専門学校}(せんもんがっこう)・${短期大学}(たんきだいがく)", "Vocational college / junior college"),
           o("university", "大学卒業", "${大学}(だいがく)", "University"), OTHER] },
