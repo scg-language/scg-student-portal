@@ -138,6 +138,26 @@ note('7 古いアンケートは今までどおり通る', F.validate(old, { job
 r = F.validate(jan, {}, { lang: 'ja' });
 note('7 1月の版の断る文は、ふつうの日本語のまま', r.errors.some(e => e.message === '回答してください。'));
 
+// 8 チップは選んでも幅が変わらない（12/4 きあ：✓や太字で幅が増えると、隣のチップが次の行へ逃げる）。✓は印刷のときだけ
+const css = fs.readFileSync(path.join(root, 'src/assets/survey-form.css'), 'utf8');
+const dropPrint = s => {   // @media print { … } の塊を、かっこを数えて全部外す＝画面の分だけ残す
+  let out = '', i = 0;
+  for (;;) {
+    const m = /@media\s*print\s*\{/g; m.lastIndex = i; const hit = m.exec(s);
+    if (!hit) return out + s.slice(i);
+    out += s.slice(i, hit.index);
+    let depth = 1, j = m.lastIndex;
+    while (j < s.length && depth) { if (s[j] === '{') depth++; else if (s[j] === '}') depth--; j++; }
+    i = j;
+  }
+};
+const screenCss = dropPrint(css);
+const checkedRules = screenCss.split('}').filter(r => /sv-chips[^{]*input:checked/.test(r) && !/rt\s*\{/.test(r));
+note('8 選んだチップに、幅を変えるもの（✓の ::before・太字・padding・border の太さ）が無い',
+  checkedRules.length > 0 && checkedRules.every(r => !/::before|::after|font-weight|padding|border-width|letter-spacing/.test(r)),
+  checkedRules.join('}\n'));
+note('8 印刷のときは ✓ が出る', /@media\s*print[\s\S]*input:checked\)::before\{content:""/.test(css));
+
 const ng = checks.filter(x => !x).length;
 console.log(JSON.stringify({ total: checks.length, ng }));
 process.exit(ng ? 1 : 0);
