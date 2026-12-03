@@ -19,6 +19,8 @@
 
 - 🔴 **公開は `release` ブランチだけ（2026-11-21 きあ決定）。`main` への push では公開されない。**
   `main`＝作業の正本／`release`＝いまサイトに出ているもの。公開するとき＝`git push origin main:release`（きあの確認のあと）。
+  ⚠ 12/4 に2回：push で動いた Deploy Pages が `No artifacts named "github-pages"` で落ちた（荷物の upload は成功・GitHub 側。やり直し(rerun)も同じ）。
+  そのときは `gh workflow run "Deploy Pages" --ref release` で新しく流すと通った。公開のあとは必ず結果（success）とサイトのファイルを確かめる
   この文書の古い記述「main の `src/` を配信」「push＝即公開」「流したらその場で git push」は、**release を進めること**に読み替える。
   ⚠ リポは public＝push した時点でコードは外から読める。ずらせるのは「サイトに出る時期」だけ
 - 🔴 **機能を作る前に `docs/yakusoku.md`（約束事）と `docs/schema-plan.md`（共通スキーマの設計案）を読む**（2026-11-21）。
