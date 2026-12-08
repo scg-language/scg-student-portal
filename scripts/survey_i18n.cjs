@@ -190,11 +190,14 @@ main{max-width:1180px;margin:0 auto;padding:12px}
 .sec{margin:18px 0 4px;font-weight:700;color:#20375a}
 details.notes{background:#fff;border:1px solid #d6dee8;border-radius:8px;padding:10px 14px;margin:8px 0}details.notes pre{white-space:pre-wrap;font-family:inherit;font-size:13px}
 #copied{color:#1a7f37;font-size:13px}
+.row .memo{grid-column:1/-1;display:none}.row.bad .memo{display:block}
+.row .memo span{display:block;font-size:12px;color:#8a4b00;font-weight:700;margin-bottom:3px}
+.row .memo textarea{width:100%;box-sizing:border-box;min-height:56px;font:inherit;font-size:16px;padding:6px 8px;border:1px solid #d9822b;border-radius:6px;background:#fff}
 @media(max-width:800px){.row{grid-template-columns:1fr}.head{display:none}}
 </style></head><body>
 <header><h1>しんろアンケート 1かいめ — 訳の検分（7言語）</h1>
 <p>3段で作った訳（Sonnet が訳す → Opus が見直して直す → Fable が最後に確かめて、日本語に戻す）。<b>訳の正しさは担保しません。</b>
-いちばん右の「へん」に印を付け、「印をコピー」で Claude に貼ってください。印はこの PC のブラウザにだけ残ります。<br>
+いちばん右の「へん」に印を付けると、下に<b>備考欄</b>が出ます。「母国語ならこう書く」や、どこが変かを書いてください（母国語のままで大丈夫）。「印をコピー」で Claude に貼ってください。印と備考はこの PC のブラウザにだけ残ります。<br>
 「日本語に戻した文」は、訳を AI が日本語に訳し戻したもの＝意味がずれていないかの目安です。ネイティブの先生に見てもらうときは「訳」の列を見せてください。
 茶色の小さい字＝1段目（Sonnet）から変わった行の、もとの訳。</p></header>
 <nav id="tabs"></nav>
@@ -203,8 +206,8 @@ details.notes{background:#fff;border:1px solid #d6dee8;border-radius:8px;padding
 "use strict";
 var D=${esc(data)};
 var cur=D.langs[0].code, KEY="sv_i18n_review_v1";
-var marks={};try{marks=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(marks))}catch(e){}}
+var marks={},memos={};try{marks=JSON.parse(localStorage.getItem(KEY)||"{}");memos=JSON.parse(localStorage.getItem(KEY+"_memo")||"{}")}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(marks));localStorage.setItem(KEY+"_memo",JSON.stringify(memos))}catch(e){}}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function tabs(){var n=document.getElementById("tabs");n.replaceChildren();
  D.langs.forEach(function(l){var b=el("button",null,l.name+"（"+Object.keys(marks).filter(function(k){return k.indexOf(l.code+"|")===0&&marks[k]}).length+"）");b.setAttribute("aria-pressed",String(l.code===cur));b.onclick=function(){cur=l.code;draw()};n.append(b)});
@@ -212,7 +215,7 @@ function tabs(){var n=document.getElementById("tabs");n.replaceChildren();
  var c=el("button","tool","印をコピー（この言語）");c.onclick=function(){copy(false)};n.append(c);
  var a=el("button","tool","印をコピー（全部）");a.onclick=function(){copy(true)};n.append(a);
  n.append(el("span",null,""));var s=el("span",null,"");s.id="copied";n.append(s);}
-function copy(all){var out=[];D.langs.forEach(function(l){if(!all&&l.code!==cur)return;D.items.forEach(function(it){if(marks[l.code+"|"+it.id])out.push("["+l.code+"] "+it.id+"\\n  日本語: "+it.ja+"\\n  訳: "+(l.tr[it.id]||"")+"\\n  戻した文: "+(l.bt[it.id]||""))})});
+function copy(all){var out=[];D.langs.forEach(function(l){if(!all&&l.code!==cur)return;D.items.forEach(function(it){if(marks[l.code+"|"+it.id])out.push("["+l.code+"] "+it.id+"\\n  日本語: "+it.ja+"\\n  訳: "+(l.tr[it.id]||"")+"\\n  戻した文: "+(l.bt[it.id]||"")+(memos[l.code+"|"+it.id]?"\\n  備考: "+memos[l.code+"|"+it.id]:""))})});
  var t=out.length?("しんろアンケートの訳で、へんだと思った所（"+out.length+"件）\\n\\n"+out.join("\\n\\n")):"（印はありません）";
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById("copied").textContent="コピーしました（"+out.length+"件）"},function(){prompt("コピーしてください",t)});}
 function draw(){tabs();var l=D.langs.find(function(x){return x.code===cur});document.documentElement.lang="ja";
@@ -226,7 +229,9 @@ function draw(){tabs();var l=D.langs.find(function(x){return x.code===cur});docu
   var tr=el("div","tr",l.tr[it.id]||"（なし）");tr.lang=cur;
   if(l.s1[it.id]&&l.s1[it.id]!==l.tr[it.id]){var o=el("span","s1","1段目: "+l.s1[it.id]);o.lang=cur;tr.append(o)}
   var lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!marks[k];cb.onchange=function(){marks[k]=cb.checked;if(!cb.checked)delete marks[k];save();r.className="row"+(cb.checked?" bad":"");tabs()};lb.append(cb,el("span",null,"へん"));
-  r.append(a,el("div","ja",it.ja),tr,el("div","bt",l.bt[it.id]||"—"),lb);list.append(r)});}
+  var m=el("label","memo");m.append(el("span",null,"備考：母国語ならどう書くか・どこが変か"));var ta=el("textarea");ta.lang=cur;ta.value=memos[k]||"";ta.oninput=function(){if(ta.value.trim())memos[k]=ta.value;else delete memos[k];save()};m.append(ta);
+  cb.addEventListener("change",function(){if(cb.checked)ta.focus()});
+  r.append(a,el("div","ja",it.ja),tr,el("div","bt",l.bt[it.id]||"—"),lb,m);list.append(r)});}
 draw();
 </script></body></html>`;
   fs.writeFileSync(out, html, 'utf8');
