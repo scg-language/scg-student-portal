@@ -5,7 +5,7 @@
   "lang": "ja",
   "start_url": "master-phone.html",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#7B2A70",
   "icons": [

@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCG 学生ポータル</title>
 <!-- ホーム画面に入れたときのアイコンと名前（2026-11-24 きあ：名前は「SCGポータル」・紫のマーク）。
-     🔴 manifest の display は "browser" のまま。"standalone" にすると、iPhone ではホーム画面から開いたときに
-        ブラウザと別の入れ物になり、ログインが引き継がれない（全員が入り直しになる） -->
+     manifest の display は "standalone"＝Webアプリとして開く（2026-12-09 きあ。11/23 に Claude が "browser" にしたのを戻した。
+     "browser" だと Android ではインストールできず、ただのショートカットになる）。
+     iPhone のアイコンは Safari と別の入れ物＝ログインは引き継がれない（iOS 26 からは display に関係なく同じ）
+     → 手順は「ホーム画面に入れる → アイコンから開く → そこでログイン」 -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">

@@ -412,8 +412,10 @@
 - 題が「【テスト用】」で始まる常に公開のテストは、**本物の学生（学籍番号が7けたの数字）には出さない**（`fetchOpenQuizzes`）。
   デモのアカウント（`s001` など）と検査には出る。見せ方だけ（RLS は変えていない）
 - ホーム画面に入れたときの名前＝「SCGポータル」・アイコン＝紫のマーク（`src/manifest.webmanifest`・`assets/icon-180/192/512.png`・`index.html` の head）。
-  アイコンは `assets/logo-mark.png`（小さい）から形を取り出して作り直した。🔴 manifest の `display` は `browser` のまま
-  （`standalone` にすると、iPhone でホーム画面から開いたときにログインが引き継がれない）。
+  アイコンは `assets/logo-mark.png`（小さい）から形を取り出して作り直した。manifest の `display` は `standalone`（Webアプリとして開く）。
+  【決 12/9 きあ】前提は「Webアプリとして動くもの」。11/23 に Claude が `browser` にしたが、Android でインストールできず
+  ただのショートカットになったので戻した。iPhone のアイコンは Safari と別の入れ物（iOS 26 からは display に関係なく）
+  ＝手順は「ホーム画面に入れる → アイコンから開く → そこでログイン」。学生用・先生のスマホ用（`manifest-master.webmanifest`）の両方。
   ⚠ 名前とアイコンは、入れたあとで変えても、すでに入れた学生のぶんは変わらないことが多い
 - 決め直しのあとの案内は、配る紙と同じことを言う（紙に書いた人は、写真を撮って紙をしまう）。紙の文を変えたら、`pw.done.save` も合わせる
 
