@@ -188,7 +188,7 @@
        ・同意を取るものではない。ボタンは「よみました」1つ
        ・マイから開いたときは読むだけ（もどれる）
        ・文は assets/policy-notice.js。そこの ready が false の間は出さない
-       ・言語はこの画面だけで切り替える（ntLang）。ポータルのほかの画面の言語（LANG）とは別。ボタンと知らせも、お知らせの言語で出す -->
+       ・言語はポータル全体と同じ（12/11 きあ：2回選ばせない）。ここで選ぶとポータルの言語（LANG）も変わる。ボタンと知らせも、お知らせの言語で出す -->
   <section id="scr-notice" hidden>
     <div class="panel">
       <button type="button" class="nt-lang" id="btn-nt-lang" data-i18n="nt.lang"></button>
@@ -1599,7 +1599,7 @@ async function afterLogin(){
    ★出さない場合：文が決まっていない（ready=false）／RPC が無い・通信の失敗／画面の文の版と DB の版が違う
      ＝どれも今までどおりホームへ進む（ログインを止めない）。
    返り値＝ホームへ進んだら true、お知らせを出したら false */
-let ntForced = false, ntStatus = null, ntLang = null;   // ntLang＝お知らせの画面だけの言語（ポータルの LANG とは別）
+let ntForced = false, ntStatus = null, ntLang = null;   // ntLang＝お知らせを描く言語。ポータルの LANG に訳があればそれ、無ければ日本語（12/11 から LANG とつなげた）
 async function noticeStatus(){
   const N = window.POLICY_NOTICE;
   if(!N || !N.ready) return null;
@@ -1615,11 +1615,11 @@ async function afterPassword(){
 }
 function openNotice(forced, st){
   ntForced = !!forced; ntStatus = st || null;
-  // はじめは、ポータルで選んである言語（訳があれば）。お知らせの画面で選び直したら、それを使う
-  if(!ntLang) ntLang = window.POLICY_NOTICE.has(LANG) ? LANG : "ja";
+  ntLang = noticeLangOf(LANG);   // 12/11：開くたびにポータルの言語から決める（前は最初の1回だけ＝マイで言語を変えても前の言語のままだった）
   renderNotice();
   show("scr-notice");
 }
+function noticeLangOf(code){ return window.POLICY_NOTICE.has(code) ? code : "ja"; }
 function renderNotice(){
   const N = window.POLICY_NOTICE;
   const nx = o => N.tx(o, ntLang);
@@ -1649,7 +1649,9 @@ $("btn-nt-read").onclick = async () => {
     err("nt-msg", nx(e.code === "PT409" || e.code === "409" ? N.ui.errReload : N.ui.errOther));
   }finally{ b.disabled = false; b.textContent = nx(N.ui.read); }
 };
-/* お知らせの言語えらび。訳が入っている言語だけを並べる。選んでも、ポータルのほかの画面の言語は変えない */
+/* お知らせの言語えらび。訳が入っている言語だけを並べる。
+   ★選んだら、ポータル全体の言語も変える（保存される）。12/11 まではお知らせの画面だけの言語で、
+     ログイン画面などでもう一度選び直すことになっていた（きあ：2回選ぶのはユーザーフレンドリーじゃない） */
 $("btn-nt-lang").onclick = () => sheet.open(body => {
   const N = window.POLICY_NOTICE;
   const h = el("div","sh-title", "ことば ・ Language"); h.id = "sheet-title"; body.append(h);
@@ -1659,7 +1661,7 @@ $("btn-nt-lang").onclick = () => sheet.open(body => {
     b.append(el("span","nat", native));
     if(code === ntLang) b.append(el("span","ck","✓"));
     b.setAttribute("aria-pressed", String(code === ntLang));
-    b.onclick = () => { ntLang = code; renderNotice(); sheet.close(); window.scrollTo(0,0); };
+    b.onclick = () => { ntLang = code; if(I18N[code]) setLang(code); renderNotice(); sheet.close(); window.scrollTo(0,0); };
     list.append(b);
   });
   body.append(list);
@@ -2480,7 +2482,7 @@ window.addEventListener("sp:lang", ()=>{
     renderSurveyBadge();
     if(!$("scr-mypage").hidden) renderHome();
     if(!$("scr-settings").hidden) goSettings();
-    if(!$("scr-notice").hidden) renderNotice();
+    if(!$("scr-notice").hidden){ ntLang = noticeLangOf(LANG); renderNotice(); }
     if(!$("scr-password").hidden){ $("pw-title").textContent = t(pwForced ? "pw.title.first" : "pw.title"); $("pw-lead").textContent = pwForced ? t("pw.lead.first") : ""; }
   }
   if(!$("scr-quiz").hidden && questions.length) render();

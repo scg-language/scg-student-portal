@@ -124,7 +124,8 @@ async function main() {
     await check('2 訳に抜けが無い（入っている言語は全部のキーがそろっている）', 'Object.keys(window.POLICY_NOTICE.missing()).length===0');
     await click('#nt-langs button[data-code="en"]');
     await check('2 選ぶとシートが閉じる', until('document.getElementById("sheet").hidden'));   // ★閉じる前に押すと、シートを押してしまう
-    await check('2 お知らせの言語を変えても、ポータルの言語は変わらない', 'LANG==="ja"');
+    // 12/11 きあ：2回選ばせない＝お知らせで選んだ言語が、ポータル全体の言語になって残る（前は「変わらない」を確かめていた）
+    await check('2 お知らせで言語を選ぶと、ポータルの言語も変わって残る', 'LANG==="en" && localStorage.getItem("sp_lang")==="en" && document.documentElement.lang==="en"');
     await check('2 英語にすると文も英語', until('document.getElementById("nt-title").textContent.includes("Important notice") && document.getElementById("btn-nt-read").textContent==="I have read this" && document.querySelector("#nt-body .pn-h").textContent.includes("stored")'));
 
     // 5 文が新しくなっていた（先に試す：まだ読んでいない状態が要る）
@@ -152,8 +153,17 @@ async function main() {
     await check('4 マイから読み直せる', until(shown('scr-notice')));
     await check('4 読むだけ：よみましたは無い・もどるあり・読んだ日が出る', '!!document.getElementById("btn-nt-read").hidden && !document.getElementById("btn-nt-back").hidden && !!document.getElementById("btn-nt-logout").hidden && /Read|よみました/.test(document.getElementById("nt-readon").textContent)');
     await shot('reread.png');
+    await check('4 読み直しも、お知らせで選んだ言語（英語）で開く＝再読み込みのあとも残っている', 'LANG==="en" && document.getElementById("nt-title").textContent.includes("Important notice")');
     await click('#btn-nt-back');
     await check('4 もどるでマイへ・何も送っていない', (await until(shown('scr-settings'))) && mock.acks.length === acks4);
+    // 12/11：マイで言語を変えたら、お知らせもその言語で開く（前は最初に開いた言語のまま固まっていた）
+    await ev('setLang("vi"), true'); await pause(150);
+    await click('#set-notice');
+    await check('4 マイで言語を変える → お知らせもその言語で開く', until('!document.getElementById("scr-notice").hidden && ntLang==="vi" && document.getElementById("btn-nt-back").textContent!=="" && document.getElementById("scr-notice").lang==="vi"'));
+    await ev('setLang("zh"), true'); await pause(150);
+    await check('4 お知らせを開いたまま言語を変えても、お知らせがついてくる', 'ntLang==="zh" && document.getElementById("scr-notice").lang==="zh"');
+    await click('#btn-nt-back');
+    await until(shown('scr-settings'));
 
     // 6 止めない
     await fresh(true); mock.read = false; mock.rpcMissing = true; await login();
