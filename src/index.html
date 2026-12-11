@@ -1284,6 +1284,7 @@
 <script src="assets/exam-dates.js"></script>
 <script src="assets/ruby.js"></script>
 <script src="assets/i18n.js"></script>
+<script src="assets/ui-langs.js"></script>
 <script src="assets/policy-notice.js"></script>
 <script src="assets/pw-eye.js"></script>
 <script src="assets/api.js"></script>
@@ -2274,7 +2275,7 @@ const surveyPaged = () => !!surveyForm && !(curRound && curRound.def && curRound
 function surveyDirty(){ return !!surveyForm && JSON.stringify(surveyForm.read()) !== surveySnap; }
 /* ---- アンケートの言語（2026-12-04 きあ：12月の進路アンケートを9言語で出す）----
    お知らせと同じ考え方：アンケートの画面だけで切り替える（svLang）。ポータルのほかの画面の言語（LANG）は変えない
-   （11/23 決定。ポータル全体は日本語・英語のまま）。選べるのは、その定義に訳が入っている言語だけ（title に その言語がある）。
+   （11/23 決定。12/11 からポータル全体も9言語＝ui-langs.js。ポータルの言語に訳があれば、その言語で開く）。選べるのは、その定義に訳が入っている言語だけ（title に その言語がある）。
    選んだ言語は端末に覚える（sp_sv_lang）＝次のアンケートも同じ言語で開く。ヘッダーでポータルの言語を変えたら、それに従う */
 let svLang = null;
 function svCodes(def){
