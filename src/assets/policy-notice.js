@@ -44,7 +44,7 @@
   const NOTICE = {
     key: "student_privacy",
     version: 1,
-    ready: true,
+    ready: false,
     title: T.title,
     // body の中身：文字の組＝段落／配列＝箇条書き
     sections: [
