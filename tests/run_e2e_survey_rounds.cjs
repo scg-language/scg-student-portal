@@ -447,7 +447,7 @@ async function main() {
     const cardSel = 'document.querySelector(' + J('section.card[aria-label="進路アンケート（2027年1月） ' + T.cur + '"]') + ')';
     await until('!!' + cardSel, 'スマホのホームに今回の回のカード');
     const ph = await ev(`(()=>{const c=${cardSel};return {n:c.querySelector(".cnt .n").textContent,of:c.querySelector(".cnt .of").textContent,svs:c.querySelector(".svs").textContent,
-      cards:[...document.querySelectorAll("section.card")].map(x=>x.getAttribute("aria-label")),text:document.querySelector(".app").innerText}})()`);
+      cards:[...document.querySelectorAll("section.card")].filter(x=>x.id!=="nt-card"&&x.id!=="fl-card").map(x=>x.getAttribute("aria-label")),text:document.querySelector(".app").innerText}})()`);
     await shot('phone_1_home.png');
     check('スマホ ホーム：提出 6 / 8人・対象 8人（3クラス）', [ph.n, ph.of, ph.svs], ['6', '/ 8人 提出', '対象 8人（3クラス）']);
     check('スマホ ホーム：カードは受付中の2本だけ（取り消した回・終了した回は出ない）・「終了したアンケート（2）」',

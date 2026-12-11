@@ -87,7 +87,8 @@ async function main() {
       await ev('localStorage.clear();sessionStorage.clear()');
       await cdp('Page.reload');      // ★前の検査のログインが残っていると、ログイン欄が出ないまま押してしまう
       await until('(()=>{const b=document.getElementById("btn-login");return b&&typeof b.onclick==="function"&&!document.getElementById("scr-login").hidden})()');
-      if (ready) await ev('window.POLICY_NOTICE.ready=true, document.getElementById("set-notice").hidden=false, true');
+      // ★本物のファイルの ready に頼らず、どちらの場合も明示して入れる（12/11 に本物を true にしたため）
+      await ev(ready ? 'window.POLICY_NOTICE.ready=true, document.getElementById("set-notice").hidden=false, true' : 'window.POLICY_NOTICE.ready=false, document.getElementById("set-notice").hidden=true, true');
     };
     const login = async () => { await val('in-no', 's039'); await val('in-pw', 'scgs039'); await click('#btn-login'); };
 
@@ -96,7 +97,8 @@ async function main() {
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
     // 0 文が決まるまで出さない
-    await check('0 【　】が残っている間は ready が false（ファイル）', !/【/.test(src) || /ready:\s*false/.test(src));
+    // ★注釈や仕組みの中の【 は数えない＝文そのもの（sections）に【 が残っているかを、画面に読み込んだ POLICY_NOTICE.hasTodo() で見る（12/11 直し）
+    await check('0 【　】が残っている間は ready が false（ファイル）', /ready:\s*false/.test(src) || !(await (async () => { await fresh(true); return ev('window.POLICY_NOTICE.hasTodo()'); })()));
     await fresh(false);
     await check('0 【　】の有無と ready が食い違っていない（画面）', '!(window.POLICY_NOTICE.hasTodo() && window.POLICY_NOTICE.ready)');
     await check('0 文の中に書き込み用の HTML が無い', '!/[<>]/.test(JSON.stringify(window.POLICY_NOTICE.sections))');
