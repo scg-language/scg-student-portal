@@ -132,6 +132,17 @@
     } catch (e) { return false; }
   }
 
+  /* 写しを「いまのコードの定義」で取り直す（2026-12-11・db/2026-12-11_survey_round_snapshot_retake.sql）。
+   * 回答が0件の間だけ通る（サーバーが数える）。survey.manage を持つ人だけ。
+   * 戻り値＝サーバーの返事（changed=false なら中身が同じで何もしていない）。断られたら例外（文はサーバーのまま）。 */
+  async function retakeRoundDef(roundId, key) {
+    const body = codeDefBody(key);
+    if (!body) throw new Error("この アンケートは 画面で作った定義です（設問は 回をはじめたあと 直せません）");
+    const r = await api.rpc("retake_survey_round_def", { p_round_id: roundId, p_def: body });
+    if (r && r.saved) snap.known[roundId] = snapDef(key, body);
+    return r;
+  }
+
   async function loadRoundDefs(rounds) {
     if (snap.noColumn) return;
     const want = {};
@@ -160,5 +171,5 @@
     }
   }
 
-  window.SurveyDB = { ensure, loadAll, list, find, row, save, setStatus, clean, roundDef, loadRoundDefs, saveRoundDef, _state: state, _snap: snap };
+  window.SurveyDB = { ensure, loadAll, list, find, row, save, setStatus, clean, roundDef, loadRoundDefs, saveRoundDef, retakeRoundDef, _state: state, _snap: snap };
 })();

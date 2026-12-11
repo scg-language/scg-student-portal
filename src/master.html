@@ -909,7 +909,9 @@ function askDialog({ title = "", body = "", okText = "OK", cancelText = "やめ�
     function onCancel() { dlg.close(""); finish(false); }
     function onOk(e) { e.preventDefault(); dlg.close("ok"); finish(true); }
     function onBackdrop(e) { if (e.target === dlg) onCancel(); }   // 外側クリック＝やめる
-    function onClose() { finish(dlg.returnValue === "ok"); }        // Esc等の受け皿
+    // Esc等の受け皿。★開いている間に届いた close は、前の回の遅れて届いたもの＝無視する
+    //   （「やめる」で閉じてすぐ次の askDialog を開くと、前の close が新しい回を「やめる」にしていた。2026-12-11 検査で見つけた）
+    function onClose() { if (dlg.open) return; finish(dlg.returnValue === "ok"); }
 
     dlg.addEventListener("close", onClose);
     dlg.addEventListener("click", onBackdrop);
@@ -1036,10 +1038,13 @@ function openSurveyRoundDialog(surveyKey){
 
     function selectedClasses(){ return [...classesBox.querySelectorAll(".svround-cls-chk:checked")].map(cb=>cb.value); }
     function validate(){ startBtn.disabled = !name.value.trim(); }
+    let lastTarget = null;   // 確かめの画面に出す対象人数（数えられなかったら null）
     async function updateTarget(){
       const cls = selectedClasses();
+      lastTarget = null;
       try{
         const n = await api.rpc("run_target_count", {p_class_names:cls});
+        lastTarget = n;
         tgt.textContent = cls.length ? ("「"+cls.join("・")+"」を、"+n+"人 を対象にはじめます。")
                                       : ("クラスを選んでいません＝全員（"+n+"人）が対象になります。");
       }catch(e){ tgt.textContent = "対象人数は数えられませんでした（"+e.message+"）。"; }
@@ -1049,9 +1054,22 @@ function openSurveyRoundDialog(surveyKey){
     async function onStart(){
       const title = name.value.trim();
       if(!title) return;
+      const cls = selectedClasses();
+      // ★はじめる前に1枚はさむ（2026-12-11 きあ）。はじめると対象の学生の画面にすぐ出て、
+      //   だれか1人でも回答を送ると設問の写しがロックされる（db/2026-12-11_survey_round_snapshot_retake.sql）。
+      //   500人に出すと、すぐ答えはじめる学生もいる＝「直せるうちに確かめる」はここが最後
+      const who = cls.length ? ("「"+cls.join("・")+"」") : "全員";
+      const ok = await askDialog({
+        title: "はじめる前に、もう一度 確かめてください",
+        body: "はじめると、すぐに "+who+(lastTarget!=null ? "（"+lastTarget+"人）" : "")+" の学生の画面に出ます。\n"
+            + "🔴 だれか1人でも回答を送ると、そのあとは設問を直せなくなります（アンケートの結果がゆがまないように、ロックします）。\n\n"
+            + "設問・選択肢・対象のクラス・締切に まちがいがないか、確かめてから はじめてください。",
+        okText: "確かめた。はじめる",
+        cancelText: "もどって確かめる",
+      });
+      if(!ok) return;
       startBtn.disabled=true; cancelBtn.disabled=true;
       msg.style.display="block"; msg.className="msg info"; msg.textContent="はじめています…";
-      const cls = selectedClasses();
       // date input（日付だけ）→ その日の終わりまで開く
       const closesIso = closes.value ? new Date(closes.value+"T23:59:59").toISOString() : null;
       try{
@@ -2642,7 +2660,7 @@ async function renderSurveyRounds(){
   const box = $("sv-rounds-list");
   let rounds;
   try{
-    rounds = await api.get("/rest/v1/survey_rounds?select=id,title,class_names,opens_at,closes_at,is_void"
+    rounds = await api.get("/rest/v1/survey_rounds?select=id,survey_key,title,class_names,opens_at,closes_at,is_void"
       + "&survey_key=eq."+encodeURIComponent(svKey)+"&order=opens_at.desc&limit=30");
   }catch(e){
     box.innerHTML = "<div class='msg err' style='display:block;'>読み込みに失敗しました（"+esc(e.message)+"）</div>";
@@ -2660,14 +2678,19 @@ async function renderSurveyRounds(){
         const cls = (r.class_names && r.class_names.length) ? r.class_names.join("・") : "全員";
         const closed = !!r.closes_at && new Date(r.closes_at).getTime() <= now;
         const live = !r.is_void && !closed;
+        const before = live && !!r.opens_at && new Date(r.opens_at).getTime() > now;   // 受付前（始まりの日時がまだ）
         const closesTxt = r.closes_at ? new Date(r.closes_at).toLocaleDateString("ja-JP") : "ずっと開いたまま";
-        const stateTxt = r.is_void ? "取り消し済み" : (closed ? "終了" : "受付中");
-        return "<tr data-roundid='"+esc(r.id)+"'><td>"+esc(r.title||"（無題）")+"</td><td>"+esc(cls)+"</td>"
+        const stateTxt = r.is_void ? "取り消し済み" : (closed ? "終了"
+          : (before ? "受付前（"+new Date(r.opens_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})+" から）" : "受付中"));
+        // 設問の写しの取り直しは、コードの定義（surveys.js）の回だけ。画面で作った定義は、回をはじめたあと直せない
+        const codeDef = SURVEYS.some(s=>s.key===r.survey_key && !s._db);
+        return "<tr data-roundid='"+esc(r.id)+"' data-key='"+esc(r.survey_key||"")+"' data-before='"+(before?"1":"")+"'><td>"+esc(r.title||"（無題）")+"</td><td>"+esc(cls)+"</td>"
           + "<td>"+closesTxt+"</td>"
           + "<td><span class='pill "+(live?"on":"off")+"'>"+stateTxt+"</span></td>"
           + "<td class='qs-act'>"
           +   (live ? "<button class='btn ghost svr-close' type='button'>閉じる</button>"
-                     + "<button class='btn ghost svr-void' type='button'>取り消し</button>" : "")
+                     + "<button class='btn ghost svr-void' type='button'>取り消し</button>"
+                     + (codeDef ? "<button class='btn ghost svr-retake' type='button' title='回答が0件の間だけ。設問を直して公開したあとに押す'>設問を取り直す</button>" : "") : "")
           + "</td></tr>";
       }).join("")
     + "</tbody></table></div>";
@@ -2695,6 +2718,25 @@ async function renderSurveyRounds(){
       if(!ok) return;
       try{ await api.rpc("close_survey_round",{p_round_id:id, p_void:true}); await renderSurveyRounds(); }
       catch(e){ svRoundsMsg("取り消せませんでした（"+e.message+"）", true); }
+    };
+    // 設問の写しを、いまの設問で取り直す（2026-12-11 きあ「回答が0件なら編集できてもいい」）。
+    // ★サーバーが回答の件数を数えて、1件でもあれば断る。学生の書きかけはサーバーに無い＝受付中なら先に断りを入れる
+    const retakeBtn = tr.querySelector(".svr-retake");
+    if(retakeBtn) retakeBtn.onclick = async ()=>{
+      const opened = tr.getAttribute("data-before") !== "1";
+      const ok = await askDialog({
+        title: "「"+label+"」の設問を、いまの設問で取り直します",
+        body: "設問を直して公開したあとに押します。結果の画面は、取り直した設問で回答を読みます。\n"
+            + "🔴 回答が1件でも届いていたら、取り直せません（結果がゆがまないように、ロックしています）。"
+            + (opened ? "\n⚠ この回はもう受付中です。答えている途中の学生がいたら、その学生の画面は前の設問のままです。" : ""),
+        okText: "取り直す",
+      });
+      if(!ok) return;
+      try{
+        const r = await SurveyDB.retakeRoundDef(id, tr.getAttribute("data-key"));
+        svRoundsMsg(r && r.changed === false ? "設問は変わっていませんでした（取り直す必要はありません）。" : "設問を取り直しました。", false);
+        Admin.survey.reload();
+      }catch(e){ svRoundsMsg("取り直せませんでした（"+e.message+"）", true); }
     };
   });
 }

@@ -1205,6 +1205,15 @@ await until(() => {                                  // ← こう待つ
 - DB＝`db/2026-11-24_survey_round_snapshot.sql`。`survey_rounds` に `def_snapshot`・`def_snapshot_at` を足す。
   画面で作った定義の回は、回を作った瞬間にサーバーが写す。コードの定義（`surveys.js`）の回は、職員の画面が `save_survey_round_def` で送る
 - 🔴 写しは1回だけ書ける。入ったあとは、だれも直せない・空に戻せない（SQL エディタからでも）。表へ直接は書けない
+  - **2026-12-11 に緩めた**（きあ「回答が0件なら編集できてもいい」）：**回答が0件の間だけ** `retake_survey_round_def` で取り直せる（`db/2026-12-11_survey_round_snapshot_retake.sql`）。
+    1件目の回答が入ったら、今までどおりだれも変えられない（SQL エディタで合図 `app.retake_survey_round` を自分で立てても、回答があれば番人が断る）
+  - 取り直せる人＝`survey.manage`（保存の `survey.read` には渡さない）。取り消した回は断る。取り直す瞬間は `survey_responses` を SHARE で錠＝同時の提出と入れ違わない。操作の記録 `survey.round.retake_def`
+  - 🔴 学生の書きかけはサーバーに無い（`index.html` の `surveyDrafts`＝画面のメモリだけ）＝サーバーが数えられるのは回答だけ。受付中の回で取り直すときは、画面が「答えている途中の学生がいるかもしれない」と断る
+  - 画面＝`master.html` の「この アンケートの回」に「設問を取り直す」（コードの定義の回だけ。画面で作った定義は回をはじめたあと直せない、は 11/18 のまま）。始まりがまだの回は「受付前（…から）」と出す
+  - **回を「はじめる」前に確かめの画面を1枚はさむ**（12/11 きあ）：対象のクラスと人数・「1人でも回答を送ると直せなくなる（ロック）」。「もどって確かめる」なら回を作らない
+  - ⚠ 「はじめる」の画面には**始まりの日時の欄が無い**（`start_survey_round` も受け取らない）＝押した瞬間に受付中。12/11 の本番の回は SQL で始まりをずらした
+  - 検査＝`tests/sql/survey_round_snapshot_retake_check.sql`（16・ロールバック。12/11 に適用前の形で流して全部 OK）／`node tests/run_e2e_survey_round_start_confirm.cjs`（19・通信なし）
+  - ついでに直した：`askDialog` が「やめる」で閉じてすぐ次を開くと、遅れて届いた前の close で新しい回が「やめる」になっていた（master.html・teacher.html。開いている間の close は無視）
 - 保存できる人＝`survey.manage` か `survey.read` を持つ人（11/21 の版は「職員ならだれでも」だった。ここだけ変えた）
 - 画面＝`survey-db.js`（`roundDef`・`loadRoundDefs`・`saveRoundDef`）／`admin.js`（アンケート結果と学生の詳細で、写しを先に使う。無ければ今までどおり）
 - 🔴 列や関数がまだ無い DB でも、画面は止まらない（無ければ黙って今までどおり）

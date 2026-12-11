@@ -336,7 +336,7 @@ function askDialog({ title = "", body = "", okText = "OK", cancelText = "やめ�
     function onCancel() { dlg.close(""); finish(false); }
     function onOk(e) { e.preventDefault(); dlg.close("ok"); finish(true); }
     function onBackdrop(e) { if (e.target === dlg) onCancel(); }
-    function onClose() { finish(dlg.returnValue === "ok"); }
+    function onClose() { if (dlg.open) return; finish(dlg.returnValue === "ok"); }   // 開いている間に届いた close は前の回の遅れ＝無視（master.html と同じ・2026-12-11）
     dlg.addEventListener("close", onClose);
     dlg.addEventListener("click", onBackdrop);
     cancel.addEventListener("click", onCancel);
