@@ -96,7 +96,7 @@ body.sp.authed .backrow{margin-top:14px;}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.96);
   -webkit-backdrop-filter:saturate(1.6) blur(12px);backdrop-filter:saturate(1.6) blur(12px);
   border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom,0px);}
-.tabbar .in{max-width:640px;margin:0 auto;height:var(--tabbar-h);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+.tabbar .in{max-width:640px;margin:0 auto;height:var(--tabbar-h);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);} /* 隠したタブがあっても残りで均等に（12/13） */
 .tabbar button{border:0;background:none;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:2px;color:var(--sub2);font-size:.68rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .tabbar button[aria-current="page"]{color:var(--navy);font-weight:800;}

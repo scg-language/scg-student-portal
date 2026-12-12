@@ -110,6 +110,8 @@ async function main() {
       await shot(c + '_3_pwdone.png');
       await ev('sheet.close(true)'); await pause(300);
       const k3 = await kanaLeft(); await check(c + ' 3 ホームにかなが残っていない ' + JSON.stringify(k3), k3.length === 0);
+      /* 12/13：下のタブの「お知らせ」は見本を開くので隠す（タイルと同じ MENU_OPEN）。見えるタブは3つ */
+      await check(c + ' 3 下のタブにお知らせが出ない', '!document.getElementById("tabbar").hidden && [...document.querySelectorAll("#tabbar [data-tab]")].filter(b=>b.offsetParent!==null).map(b=>b.dataset.tab).join()==="home,learn,me"');
       await shot(c + '_4_home.png');
       await ev('goSettings()'); await pause(300);
       const k4 = await kanaLeft(); await check(c + ' 3 マイにかなが残っていない ' + JSON.stringify(k4), k4.length === 0);

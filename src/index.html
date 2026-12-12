@@ -2594,6 +2594,11 @@ window.addEventListener("sp:lang", ()=>{
   });
   var note = document.getElementById("menu-mocknote");
   if (note) note.hidden = shown === 0;
+  /* 下のタブの「お知らせ」も同じ見本を開くので、タイルと同じ条件で隠す
+     （2026-12-13 きあ：12/12 の導入のあと、タブから 9/3 の見本が開けていた）。 */
+  document.querySelectorAll('#tabbar [data-tab="news"]').forEach(function(b){
+    b.hidden = !(all || MENU_OPEN.indexOf("news") >= 0);
+  });
 })();
 </script>
 </body>
