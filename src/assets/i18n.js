@@ -88,6 +88,8 @@ const I18N = {
     "ex.inschool": "がっこうで うけます",
     "ex.none": "つぎの しけんは まだ きまっていません",
     "ex.g.1年生": "1ねんせい", "ex.g.2年生": "2ねんせい",
+    "ex.t.chukan": "ちゅうかん しけん", "ex.t.kimatsu": "きまつ しけん", "ex.t.kanji": "かんじ テスト", "ex.t.kaiwa": "かいわ しけん",
+    "ex.d.chukan": "ぶんぽう・どっかい・ちょうかい",
     // 2026-11 新デザイン（ホーム・タブ・下から出るシート・マイ）
     "home.greet.m": "おはよう ございます", "home.greet.a": "こんにちは", "home.greet.e": "こんばんは", "home.sep": "、",
     "hero.todo": "まだ こたえて いません", "hero.start": "はじめる", "hero.due": "しめきり {d}",
@@ -198,6 +200,8 @@ const I18N = {
     "ex.inschool": "Held at school",
     "ex.none": "The next exam date has not been decided yet.",
     "ex.g.1年生": "Year 1", "ex.g.2年生": "Year 2",
+    "ex.t.chukan": "Midterm exam", "ex.t.kimatsu": "Final exam", "ex.t.kanji": "Kanji test", "ex.t.kaiwa": "Speaking test",
+    "ex.d.chukan": "Grammar, reading, listening",
     "home.greet.m": "Good morning", "home.greet.a": "Hello", "home.greet.e": "Good evening", "home.sep": ", ",
     "hero.todo": "Not answered yet", "hero.start": "Start", "hero.due": "Due {d}",
     "hero.more": "{n} more", "hero.alldone": "All surveys submitted", "hero.view": "View",

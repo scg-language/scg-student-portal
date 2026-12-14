@@ -32,5 +32,44 @@ window.EXAM_DATES = {
    "result_date": "2027-01-30",
    "result_lag_label": "約8週間"
   }
+ ],
+ "school_tests": [
+  {
+   "date": "2026-12-14",
+   "kind": "chukan",
+   "name": "中間試験（文法・読解・聴解）",
+   "classes": [
+    "B"
+   ],
+   "label": "B1〜B15"
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "chukan",
+   "name": "中間試験（文法・読解・聴解）",
+   "classes": [
+    "A"
+   ],
+   "label": "A1"
+  },
+  {
+   "date": "2026-12-16",
+   "kind": "kanji",
+   "name": "中間テスト 漢字",
+   "classes": [
+    "A",
+    "B"
+   ],
+   "label": "A1・B1〜B15"
+  },
+  {
+   "date": "2026-12-18",
+   "kind": "kaiwa",
+   "name": "中間テスト 会話試験",
+   "classes": [
+    "A"
+   ],
+   "label": "A1"
+  }
  ]
 };

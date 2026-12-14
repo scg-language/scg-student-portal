@@ -1366,14 +1366,28 @@ function examDate(iso){
                         D: d.getDate(),
                         W: t("ex.wd").split(",")[d.getDay()] });
 }
-function renderExams(){
-  const box = $("exam-list"); if(!box) return;
-  const all = (window.EXAM_DATES && window.EXAM_DATES.school_exams) || [];
+/* 校内の定期試験（school_tests・2026-12-14〜）は、クラス名の頭文字（A・B…）で出し分ける。
+   ログインしていれば自分のクラスの分だけ。ログイン前と #exam（教室の投影）は全部を、クラスの札つきで。 */
+const exEsc = s => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function myClassHead(){
+  const c = api.profile && api.profile.class_name;
+  return c ? String(c).trim().charAt(0).toUpperCase() : "";
+}
+function examRows(forMe){
   const today = new Date(); today.setHours(0,0,0,0);
-  const rows = all
+  const head = forMe ? myClassHead() : null;
+  const jp = ((window.EXAM_DATES && window.EXAM_DATES.school_exams) || []).map(e => ({ ...e }));
+  const st = ((window.EXAM_DATES && window.EXAM_DATES.school_tests) || [])
+    .filter(s => head === null || (s.classes || []).includes(head))
+    .map(s => ({ date: s.date, test: t("ex.t." + s.kind), kind: s.kind, label: s.label, school: true }));
+  return jp.concat(st)
     .map(e => ({ ...e, left: Math.round((new Date(e.date+"T00:00:00") - today) / 86400000) }))
     .filter(e => e.left >= 0)                       /* 終わった回は出さない */
     .sort((a,b) => a.left - b.left);
+}
+function renderExams(box, forMe){
+  box = box || $("exam-list"); if(!box) return;
+  const rows = examRows(!!forMe);
 
   if(!rows.length){ box.innerHTML = "<div class='exam-none'>" + t("ex.none") + "</div>"; return; }
 
@@ -1382,7 +1396,24 @@ function renderExams(){
   rows.forEach(e => {
     const el = document.createElement("div");
     el.className = "exam";
-    el.style.setProperty("--c", COLOR[e.test] || "var(--sub)");
+    el.style.setProperty("--c", e.school ? "#c2410c" : (COLOR[e.test] || "var(--sub)"));
+    if(e.school){                                   /* 定期試験：名前・日付・（中間なら）科目・クラスの札 */
+      const count = e.left === 0 ? t("ex.today") : e.left === 1 ? t("ex.tomorrow") : t("ex.days", { n: e.left });
+      const ds = e.kind === "chukan" ? t("ex.d.chukan") : "";
+      el.innerHTML =
+        "<span class='bar'></span>" +
+        "<span class='etxt'>" +
+          "<span class='enm'>" + exEsc(e.test) + "</span>" +
+          "<span class='edt'>" + examDate(e.date) + "</span>" +
+          (ds ? "<span class='eds'>" + exEsc(ds) + "</span>" : "") +
+        "</span>" +
+        "<span class='eright'>" +
+          "<span class='ecd'>" + count + "</span>" +
+          "<span class='egs'><span class='eg'>" + exEsc(e.label || "") + "</span></span>" +
+        "</span>";
+      box.appendChild(el);
+      return;
+    }
     const count = e.left === 0 ? t("ex.today")
                 : e.left === 1 ? t("ex.tomorrow")
                 : t("ex.days", { n: e.left });
@@ -1434,12 +1465,7 @@ let quizCount = null;               // null = まだ数えていない
 function initialOf(name){ return (String(name || "").trim()[0] || "?").toUpperCase(); }
 function todayLabel(){ const d=new Date(); const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); return examDate(iso); }
 function greetWord(){ const h=new Date().getHours(); return t(h>=4&&h<11 ? "home.greet.m" : h<17&&h>=11 ? "home.greet.a" : "home.greet.e"); }
-function nextExams(){
-  const all = (window.EXAM_DATES && window.EXAM_DATES.school_exams) || [];
-  const today = new Date(); today.setHours(0,0,0,0);
-  return all.map(e => ({ ...e, left: Math.round((new Date(e.date+"T00:00:00") - today) / 86400000) }))
-            .filter(e => e.left >= 0).sort((a,b) => a.left - b.left);
-}
+function nextExams(){ return examRows(true); }   /* 自分のクラスの定期試験も入る */
 function renderHome(){
   const p = api.profile; if(!p) return;
   $("home-date").textContent = todayLabel();
@@ -1522,10 +1548,9 @@ function openSurveySheet(r){
 
 /* しけんの ひ をシートで（ログイン前の一覧と同じ描き方を使い回す） */
 function openExamSheet(){
-  renderExams();
   sheet.open(body => {
     const h = el("div","sh-title", t("ex.title")); h.id = "sheet-title"; body.append(h);
-    const box = el("div","list"); box.innerHTML = $("exam-list").innerHTML; body.append(box);
+    const box = el("div","list"); renderExams(box, true); body.append(box);   /* 自分のクラスの分だけ */
     body.append(sheetButton("quiet", t("sheet.close")));
   });
 }
