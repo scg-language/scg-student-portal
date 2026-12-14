@@ -989,6 +989,9 @@ function viewLogin(msg){
       if(p.role === "teacher"){ api.logout(); throw new Error("ここはマスター用の画面です。先生は teacher.html を開いてください。"); }
       if(p.role !== "master"){ api.logout(); throw new Error("マスターのアカウントでログインしてください"); }
       await enter();
+      /* ログイン成功の合図（2026-12-14）：Safari は form の送信のあと「次のページ移動」で「パスワードを保存しますか？」を出すことが多い。
+         この画面はログインしても URL が変わらないので、履歴を1つ足して合図にする（同じ URL・見た目は変わらない） */
+      try{ history.pushState(null, "", location.href); }catch(e){}
     }catch(e){ ms.textContent = e.message; }
     finally{ btn.disabled = false; }
   };
