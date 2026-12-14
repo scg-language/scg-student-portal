@@ -40,7 +40,7 @@ function previewLabel(v){return v&&typeof v==="object"?(v[previewLang]||v.ja||v.
 function mountPreview(answers){
  const tx=previewText[previewLang];document.documentElement.lang=previewLang;
  get("preview-heading").textContent=tx.heading;get("preview-caption").textContent=tx.caption;get("preview-warning").textContent=tx.warning;
- get("preview-title").textContent=previewLabel(definition.title);get("preview-intro").textContent=previewLabel(definition.intro);
+ get("preview-title").textContent=previewLabel(definition.title);get("preview-intro").textContent=previewLabel(definition.intro).replace(/<br\s*\/?>/gi,"\n");get("preview-intro").style.whiteSpace="pre-line";
  get("preview-submit").textContent=tx.submit;get("receipt-title").textContent=tx.receipt;get("receipt-note").textContent=tx.note;get("preview-back").textContent=tx.back;
  get("preview-ja").setAttribute("aria-pressed",String(previewLang==="ja"));get("preview-en").setAttribute("aria-pressed",String(previewLang==="en"));
  formController=SurveyForm.mount(get("preview-fields"),definition,{lang:previewLang,answers:answers||{},profile});
