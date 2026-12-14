@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate"><!-- Chrome の自動翻訳を出さない（2026-12-14・SCGドリルと同じ）。ポータルは自分で9言語に切り替える -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCG 学生ポータル — マスター（スマホ）</title>
 <meta name="theme-color" content="#7B2A70">
@@ -969,13 +970,13 @@ function viewLogin(msg){
   header({ title: "学生ポータル", tag: "MASTER" });
   $("tabs").hidden = true;
   const m = $("main"); m.replaceChildren();
-  const box = el("div", "login");
+  const box = el("form", "login"); box.onsubmit = () => false;   // form にする（2026-12-14）：送信の合図が無いとスマホのパスワード保存が出ない
   box.appendChild(el("h1", "pg", "マスターログイン"));
   const f1 = el("div"), l1 = el("label", null, "マスターID"); l1.htmlFor = "in-no"; const i1 = el("input"); i1.id = "in-no"; i1.type = "text";
   i1.autocapitalize = "none"; i1.autocomplete = "username"; i1.placeholder = "m001"; f1.appendChild(l1); f1.appendChild(i1); box.appendChild(f1);
   const f2 = el("div"), l2 = el("label", null, "パスワード"); l2.htmlFor = "in-pw"; const i2 = el("input"); i2.id = "in-pw"; i2.type = "password";
   i2.autocomplete = "current-password"; f2.appendChild(l2); f2.appendChild(i2); box.appendChild(f2);
-  const btn = el("button", "go", "ログイン"); btn.type = "button"; box.appendChild(btn);
+  const btn = el("button", "go", "ログイン"); btn.type = "submit"; box.appendChild(btn);
   const ms = el("div", "msg err"); if(msg) ms.textContent = msg; box.appendChild(ms);
   m.appendChild(box);
   if(window.attachPasswordEye) window.attachPasswordEye(box);   // 目のマーク（2026-12-03 きあ「パスなしではじかれた。表示できるように」）
@@ -991,7 +992,7 @@ function viewLogin(msg){
     }catch(e){ ms.textContent = e.message; }
     finally{ btn.disabled = false; }
   };
-  i2.addEventListener("keydown", e => { if(e.key === "Enter") btn.click(); });
+  // Enter は form の送信＝btn を押した扱いになる（keydown を残すと二重にログインする）
 }
 
 /* パスワードの決め直し（2026-12-03）。はじめのパスワード（scg＋ID）のままなら、決め直すまで先へ進ませない。

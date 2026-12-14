@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate"><!-- Chrome の自動翻訳を出さない（2026-12-14・SCGドリルと同じ）。ポータルは自分で9言語に切り替える -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCG 学生ポータル</title>
 <!-- ホーム画面に入れたときのアイコンと名前（2026-11-24 きあ：名前は「SCGポータル」・紫のマーク）。
@@ -35,7 +36,8 @@
 
   <!-- ログイン -->
   <section id="scr-login" hidden>
-    <div class="panel">
+    <!-- ログインは <form> にする（2026-12-14）：送信の合図が無いと、スマホのパスワード保存（iPhone のキーチェーン・Google）が「保存しますか？」を出さない。処理は btn-login の onclick のまま・form は本来の送信だけ止める -->
+    <form class="panel" id="login-form" onsubmit="return false">
       <h2 data-i18n="login.title">ログイン</h2>
       <div class="field">
         <label for="in-no" data-i18n="login.no">がくせきばんごう（学籍番号）</label>
@@ -45,9 +47,9 @@
         <label for="in-pw" data-i18n="login.pw">パスワード</label>
         <input id="in-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="********">
       </div>
-      <button class="btn" id="btn-login" data-i18n="login.btn">ログイン</button>
+      <button class="btn" id="btn-login" type="submit" data-i18n="login.btn">ログイン</button>
       <div class="msg" id="login-msg"></div>
-    </div>
+    </form>
   </section>
 
   <!-- しけんの ひ ── ログインしなくても見える。教室での投影は #exam で開く。
@@ -1264,7 +1266,8 @@
   </div>
 
 </main>
-<footer data-i18n="app.footer">SCG 学生ポータル（デモ）</footer>
+<!-- 「（デモ）」は作り始めの名残で、本物の学生にも出ていた（2026-12-14 きあ「消して」）。app.footer は使わず、訳のある app.title を使う -->
+<footer>SCG <span data-i18n="app.title">学生ポータル</span></footer>
 <!-- 下のタブ（ログイン後の一覧系の画面だけ出す。テスト・アンケートの回答中は隠す） -->
 <nav class="tabbar" id="tabbar" aria-label="メニュー" hidden><div class="in">
     <button type="button" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-i18n="tab.home"></span></button>
@@ -1398,7 +1401,7 @@ function renderExams(box, forMe){
     el.className = "exam";
     el.style.setProperty("--c", e.school ? "#c2410c" : (COLOR[e.test] || "var(--sub)"));
     if(e.school){                                   /* 定期試験：名前・日付・（中間なら）科目・クラスの札 */
-      const count = e.left === 0 ? t("ex.today") : e.left === 1 ? t("ex.tomorrow") : t("ex.days", { n: e.left });
+      const count = e.left === 0 ? t("ex.today") : e.left === 1 ? t("ex.tomorrow") : exDaysHtml(e.left);
       const ds = e.kind === "chukan" ? t("ex.d.chukan") : "";
       el.innerHTML =
         "<span class='bar'></span>" +
@@ -1416,7 +1419,7 @@ function renderExams(box, forMe){
     }
     const count = e.left === 0 ? t("ex.today")
                 : e.left === 1 ? t("ex.tomorrow")
-                : t("ex.days", { n: e.left });
+                : exDaysHtml(e.left);
     const sub = [];
     if(e.in_school) sub.push(t("ex.inschool"));
     if(e.result_date) sub.push(t("ex.result", { d: examDate(e.result_date) }));
@@ -1436,6 +1439,15 @@ function renderExams(box, forMe){
   });
 }
 
+/* 「あと ◯日」（2026-12-14 きあ）。日本語は「あと 2にち」だと読みが違う＝日数ごとの読みを ふりがなで付ける。
+   2〜10・14・20・24 は とくべつな読み（ふつか・よっか…）、それ以外は「にち」。ほかの言語は ex.days の訳のまま */
+const DAY_YOMI = {2:"ふつか",3:"みっか",4:"よっか",5:"いつか",6:"むいか",7:"なのか",8:"ようか",9:"ここのか",10:"とおか",14:"じゅうよっか",20:"はつか",24:"にじゅうよっか"};
+function exDaysHtml(n){
+  n = Number(n);
+  if(LANG !== "ja" || !Number.isInteger(n)) return exEsc(t("ex.days", { n: n }));
+  const y = DAY_YOMI[n];
+  return "あと " + (y ? "<ruby>" + n + "日<rt>" + y + "</rt></ruby>" : n + "<ruby>日<rt>にち</rt></ruby>");
+}
 /* ---- ログイン ---- */
 $("btn-login").onclick = async () => {
   clearMsg("login-msg");
@@ -1446,7 +1458,7 @@ $("btn-login").onclick = async () => {
   catch(e){ err("login-msg", e.message); }
   finally{ $("btn-login").disabled=false; $("btn-login").textContent=t("login.btn"); }
 };
-$("in-pw").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btn-login").click(); });
+/* Enter は form の送信＝btn-login を押した扱いになる（2026-12-14 form にした。keydown を残すと二重にログインする） */
 function doLogout(){ surveyDrafts.clear(); surveyForm=null; curRound=null; quizCount=null; draftClearAll(); api.logout(); show("scr-login"); }
 $("btn-logout").onclick = doLogout;
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=goMyPage);
@@ -1508,8 +1520,8 @@ function renderHome(){
   const ex = nextExams()[0];
   if(ex){
     $("tile-exam-k").textContent = ex.test + "・" + examDate(ex.date);
-    const cd = ex.left === 0 ? t("ex.today") : ex.left === 1 ? t("ex.tomorrow") : t("ex.days",{n:ex.left});
-    $("tile-exam-v").textContent = cd;
+    const cd = ex.left === 0 ? exEsc(t("ex.today")) : ex.left === 1 ? exEsc(t("ex.tomorrow")) : exDaysHtml(ex.left);
+    $("tile-exam-v").innerHTML = cd;   // 日数のふりがな（ruby）があるので innerHTML。中身は数字と訳の文だけ（exEsc 済み）
     $("tile-exam-s").textContent = ex.result_date ? t("ex.result",{d:examDate(ex.result_date)}) : "";
   }else{
     $("tile-exam-k").textContent = t("tile.exam");

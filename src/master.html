@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate"><!-- Chrome の自動翻訳を出さない（2026-12-14・SCGドリルと同じ）。ポータルは自分で9言語に切り替える -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCG 学生ポータル — マスター</title>
 <meta name="theme-color" content="#10365e">
@@ -197,9 +198,9 @@
         <label for="in-pw">パスワード</label>
         <input id="in-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
       </div>
-      <button class="btn" id="btn-login">ログイン</button>
+      <button class="btn" id="btn-login" type="submit">ログイン</button>
       <div class="msg" id="login-msg"></div>
-    </div>
+    </form>
     <div class="whichscreen">
       ここは <b>マスターの画面</b>です（問題の登録・アンケートの作成・お知らせ・点検）。<br>
       授業中に使う画面は別です。<a href="teacher.html">先生の画面へ →</a>
@@ -268,7 +269,8 @@
             <div class="a-head" style="margin-bottom:10px;"><h2 class="secttl" style="margin:0;">対応すること</h2><span class="muted" id="td-todo-n"></span></div>
             <div id="td-todo"><div class="muted">読み込み中…</div></div>
             <div style="height:12px;"></div>
-        <div class="panel">
+        <!-- ログインは <form> にする（2026-12-14）：送信の合図が無いと、スマホのパスワード保存（iPhone のキーチェーン・Google）が「保存しますか？」を出さない。処理は btn-login の onclick のまま・form は本来の送信だけ止める -->
+    <form class="panel" id="login-form" onsubmit="return false">
           <h2>いま開いている実施回</h2>
           <div id="today-runs"><div style="color:var(--sub)">読み込み中…</div></div>
           <div class="msg" id="today-runs-msg" style="display:none;"></div>
@@ -1128,7 +1130,7 @@ $("btn-login").onclick = async () => {
   }catch(e){ err("login-msg", e.message); }
   finally{ $("btn-login").disabled=false; }
 };
-$("in-pw").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btn-login").click(); });
+/* Enter は form の送信＝btn-login を押した扱いになる（2026-12-14 form にした。keydown を残すと二重にログインする） */
 /* パスワードの決め直し（2026-12-03）。はじめのパスワード（scg＋ID）のままなら、決め直すまで先へ進ませない。
    判定はサーバー（my_password_is_initial）。RPC が古い・通信の失敗では false＝今までどおり先へ進む。スマホの画面と同じ部品 */
 async function enter(){
