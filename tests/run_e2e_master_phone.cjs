@@ -84,7 +84,17 @@ async function main() {
     check('選択：クラスが10個', await ev('document.querySelectorAll(".cls").length === 10'));
     check('選択：名前を出さない（数だけ）', await ev('!/見本 学生/.test(document.querySelector(".app").innerText)'));
     check('選択：横にはみ出さない', await noOverflow());
+    // 担任ごと（2026-12-14）：見本は担任4人＋担任なし1人。クラスの欄より上
+    check('選択：担任の欄が上に5つ（担任なしは最後）', await ev('document.querySelectorAll("#hr-grid .hrc").length === 5 && document.querySelector("#hr-grid .hrc:last-child .c").textContent === "担任なし" && !!(document.getElementById("hr-grid").compareDocumentPosition(document.querySelector(".grid3")) & Node.DOCUMENT_POSITION_FOLLOWING)'));
+    check('選択：担任の未提出の合計＝クラスの未提出の合計', await ev('(()=>{const n=s=>[...document.querySelectorAll(s)].reduce((a,e)=>a+((e.textContent.match(/未提出 (\\d+)人/)||[0,0])[1]|0),0);return n("#hr-grid .hrc .l")===n(".grid3 .cls .l");})()'));
     await shot('2_pick.png');
+    await click('[...document.querySelectorAll("#hr-grid .hrc")].find(e=>e.querySelector(".c").textContent==="見本 担任A 先生")');
+    await wait('location.hash.startsWith("#/hr/demo1/h1")', 'hr');
+    check('担任：題が「見本 担任A 先生の担任」・行に クラス・学籍番号', await ev('/見本 担任A 先生の担任/.test(document.querySelector(".hd").textContent) && [...document.querySelectorAll(".list.rest .nm span")].every(e=>/^[A-C]\\d・\\d{7}$/.test(e.textContent))'));
+    check('担任：大きな数と未提出の行の数が合う・いくつものクラスにまたがる', await ev('document.querySelectorAll(".list.rest li").length === +document.querySelector(".hd-big .v b").textContent && new Set([...document.querySelectorAll(".list.rest .nm span")].map(e=>e.textContent.split("・")[0])).size > 1'));
+    check('担任：横にはみ出さない', await noOverflow());
+    await shot('3_hr_rest.png');
+    await ev('history.back()'); await wait('location.hash.startsWith("#/pick/")', 'pick after hr');
 
     // ③ A3 を開く（案A：声かけリスト・2026-11-20 同僚の品評会で決定）
     const tabBtn = t => '[...document.querySelectorAll("#tabs .tab")].find(e=>e.textContent.startsWith(' + JSON.stringify(t) + '))';
@@ -119,7 +129,8 @@ async function main() {
     // ④ 全体
     await click(byText('全体の提出状況'));
     await wait('location.hash.startsWith("#/all/")', 'all');
-    check('全体：未提出が多い順（先頭 C3＝未提出14）', await ev('document.querySelector(".rows .c").textContent==="C3" && /14/.test(document.querySelector(".rows .l").textContent)'));
+    check('全体：未提出が多い順（先頭 C3＝未提出14）', await ev('document.querySelector(".rows:not(.hr) .c").textContent==="C3" && /14/.test(document.querySelector(".rows:not(.hr) .l").textContent)'));
+    check('全体：担任別が5行（クラス別より上）', await ev('document.querySelectorAll("#all-hr li").length === 5 && !!(document.getElementById("all-hr").compareDocumentPosition(document.querySelector(".rows:not(.hr)")) & Node.DOCUMENT_POSITION_FOLLOWING)'));
     check('全体：名前を出さない（数だけ）', await ev('!/見本 学生/.test(document.querySelector(".app").innerText)'));
     check('全体：横にはみ出さない', await noOverflow());
     await shot('4_all.png');
