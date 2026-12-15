@@ -185,7 +185,10 @@
 <main>
 
   <section id="scr-login" hidden>
-    <div class="panel" style="max-width:520px;margin-left:auto;margin-right:auto;">
+    <!-- ログインは <form> にする（2026-12-14）：送信の合図が無いと、スマホのパスワード保存（iPhone のキーチェーン・Google）が「保存しますか？」を出さない。処理は btn-login の onclick のまま・form は本来の送信だけ止める
+         ⚠ 12/14 の版は、この行ではなく下の「いま開いている実施回」の <div class="panel"> を form に替えていた（閉じるほうだけここ）。
+         その間、Enter でログインできず、下の入力欄が全部この form に入り、確認ダイアログの form が無視されていた（2026-12-15 に直した） -->
+    <form class="panel" id="login-form" onsubmit="return false" style="max-width:520px;margin-left:auto;margin-right:auto;">
       <h2>マスター ログイン</h2>
       <div class="field">
         <!-- ⚠ ここは「教師ログイン／教師ID／t001」のままだった（改名前の名残）。
@@ -269,8 +272,7 @@
             <div class="a-head" style="margin-bottom:10px;"><h2 class="secttl" style="margin:0;">対応すること</h2><span class="muted" id="td-todo-n"></span></div>
             <div id="td-todo"><div class="muted">読み込み中…</div></div>
             <div style="height:12px;"></div>
-        <!-- ログインは <form> にする（2026-12-14）：送信の合図が無いと、スマホのパスワード保存（iPhone のキーチェーン・Google）が「保存しますか？」を出さない。処理は btn-login の onclick のまま・form は本来の送信だけ止める -->
-    <form class="panel" id="login-form" onsubmit="return false">
+        <div class="panel">
           <h2>いま開いている実施回</h2>
           <div id="today-runs"><div style="color:var(--sub)">読み込み中…</div></div>
           <div class="msg" id="today-runs-msg" style="display:none;"></div>
