@@ -160,7 +160,10 @@
        ・マイから開いたときは もどれる
        ・決まりを先に見せる。断られたら理由を学生の言葉で出す（CLAUDE.md「認証・アカウント」の約束） -->
   <section id="scr-password" hidden>
-    <div class="panel">
+    <!-- ここも <form> にする（2026-12-15 きあ「A でいこう」）：ログインを form にすると、スマホが「はじめのパスワード」を保存することがある。
+         決め直しの画面が form でないと、スマホは新しいパスワードに書き換えず、次のログインで古いのが入って「ログインできない」になる。
+         form ＋ 隠した番号（username）＋ new-password の2つ＝スマホに「この人のパスワードが変わった」と伝わる形。処理は btn-pw-save の onclick のまま -->
+    <form class="panel" id="pw-form" onsubmit="return false">
       <h2 id="pw-title">パスワードを かえる</h2>
       <p class="pw-lead" id="pw-lead"></p>
       <ul class="pw-rules">
@@ -177,12 +180,12 @@
         <label for="pw-new2" data-i18n="pw.new2">もういちど</label>
         <input id="pw-new2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
       </div>
-      <button class="btn" id="btn-pw-save" data-i18n="pw.save">きめる</button>
+      <button class="btn" id="btn-pw-save" type="submit" data-i18n="pw.save">きめる</button>
       <div class="msg" id="pw-msg"></div>
       <p class="pw-forget" data-i18n="pw.forget"></p>
       <button type="button" class="set-out" id="btn-pw-back" data-i18n="pw.back" hidden>もどる</button>
       <button type="button" class="set-out" id="btn-pw-logout" data-i18n="my.logout" hidden>ログアウト</button>
-    </div>
+    </form>
   </section>
 
   <!-- 学生ポータルについてのお知らせ（2026-11-22）。docs/yakusoku.md 4-2
@@ -1764,7 +1767,9 @@ $("btn-pw-save").onclick = async () => {
     err("pw-msg", t(pwServerError(e), { s: e.code || "" }));
   }finally{ b.disabled = false; b.textContent = t("pw.save"); }
 };
-$("pw-new2").addEventListener("keydown", e => { if(e.key === "Enter") $("btn-pw-save").click(); });
+/* Enter：2つめの欄では form の送信＝btn-pw-save を押した扱い（2026-12-15 form にした。keydown を残すと二重に送る）。
+   1つめの欄では送らずに2つめへ進む（送ると「もういちど」が空のまま「ちがいます」が出て、学生が戸惑う） */
+$("pw-new").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); $("pw-new2").focus(); } });
 $("btn-pw-back").onclick = goSettings;
 $("btn-pw-logout").onclick = doLogout;
 $("set-pw").onclick = () => openPassword(false);

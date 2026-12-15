@@ -13,6 +13,8 @@
  *   3) ソースに書いた <form> の数＝ブラウザが作った form の数か（無視された form が無いか）
  *   4) パスワードの欄で Enter → ログインのボタンの処理が1回だけ動くか
  *   5) マスターPC：.a-aside の親が .a-row か
+ *   6) 学生：パスワードの決め直しの画面も form か（2026-12-15）。番号＝username・new-password の2つ・
+ *      1つめの欄の Enter は2つめへ進むだけ・2つめの欄の Enter で「きめる」が1回
  * を見る。 */
 const fs=require('node:fs'), path=require('node:path'), os=require('node:os');
 const {spawn}=require('node:child_process'), {pathToFileURL}=require('node:url');
@@ -82,6 +84,35 @@ async function main(){
    await pause(300);
    const n=await evaluate('window.__n');
    check(page+': パスワードの欄で Enter → ログインが1回だけ',n===1,n);
+   if(page==='index.html'){
+    /* パスワードの決め直しの画面も form（2026-12-15 きあ「A」）：ログインを form にすると、はじめのパスワードが
+       スマホに保存されることがある。決め直しが form でないと、新しいパスワードに書き換わらず、次のログインで古いのが入る */
+    const pw=await evaluate(`(()=>{const $=id=>document.getElementById(id), f=$('pw-form'), b=$('btn-pw-save');
+      return { owner: b && b.form ? b.form.id : null,
+               owned: f ? [...f.elements].map(e=>e.id||e.tagName.toLowerCase()) : null,
+               user: $('pw-user') ? $('pw-user').autocomplete : null,
+               news: ['pw-new','pw-new2'].map(id=>$(id) && $(id).autocomplete) }; })()`);
+    check(page+': 決め直しの「きめる」が pw-form の中',pw.owner==='pw-form',pw.owner);
+    const extraPw=(pw.owned||[]).filter(id=>!['pw-user','pw-new','pw-new2','btn-pw-save','btn-pw-back','btn-pw-logout','button'].includes(id));
+    check(page+': pw-form は決め直しの部品だけを抱える',pw.owned&&extraPw.length===0&&pw.owned.includes('pw-user'),{owned:pw.owned,extra:extraPw});
+    check(page+': 番号＝username・新しいパスワード＝new-password の2つ',pw.user==='username'&&pw.news.every(a=>a==='new-password'),pw);
+    const key=async()=>{
+     await cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:'\r'});
+     await cdp('Input.dispatchKeyEvent',{type:'char',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:'\r'});
+     await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+     await pause(300);
+    };
+    await evaluate(`(()=>{document.querySelectorAll('main section').forEach(x=>{ x.hidden = x.id!=='scr-password'; });
+      const b=document.getElementById('btn-pw-save'); window.__p=0; b.onclick=()=>{window.__p++;};
+      const a=document.getElementById('pw-new'); a.value='abc12345'; a.focus(); })()`);
+    await key();
+    const r1=await evaluate(`({p:window.__p, focus:document.activeElement && document.activeElement.id})`);
+    check(page+': 1つめの欄で Enter → 送らずに2つめへ',r1.p===0&&r1.focus==='pw-new2',r1);
+    await evaluate(`(()=>{const c=document.getElementById('pw-new2'); c.value='abc12345'; c.focus(); })()`);
+    await key();
+    const p2=await evaluate('window.__p');
+    check(page+': 2つめの欄で Enter → 「きめる」が1回だけ',p2===1,p2);
+   }
   }finally{
    try{socket&&socket.close();}catch{}
    try{child.kill();}catch{}
