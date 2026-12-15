@@ -152,11 +152,30 @@ const dropPrint = s => {   // @media print { … } の塊を、かっこを数�
   }
 };
 const screenCss = dropPrint(css);
-const checkedRules = screenCss.split('}').filter(r => /sv-chips[^{]*input:checked/.test(r) && !/rt\s*\{/.test(r));
+const checkedRules = screenCss.split('}').filter(r => /sv-chips[^{]*(input:checked|\.sv-on)/.test(r) && !/rt\s*\{/.test(r));
 note('8 選んだチップに、幅を変えるもの（✓の ::before・太字・padding・border の太さ）が無い',
   checkedRules.length > 0 && checkedRules.every(r => !/::before|::after|font-weight|padding|border-width|letter-spacing/.test(r)),
   checkedRules.join('}\n'));
 note('8 印刷のときは ✓ が出る', /@media\s*print[\s\S]*input:checked\)::before\{content:""/.test(css));
+note('8 印刷のときは ✓ が出る（:has() の無いブラウザでも）', /@media\s*print[\s\S]*\.sv-on::before\{content:""/.test(css));
+
+// 9 :has() が使えないブラウザでも、選んだ印が出る（2026-12-15：Xiaomi の1台でチップを押しても色が変わらなかった）。
+//   :has(input:checked)／:has(input:disabled) の規則ごとに、同じ中身のクラスの規則（.sv-on／.sv-dis）があること。
+//   そして、2つを「,」で1つの規則にまとめていないこと（古いブラウザは、読めない書き方が混ざった規則を丸ごと捨てる）
+const rulesOf = text => text.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.split('{')).filter(p => p.length >= 2)
+  .map(p => ({sel: p[p.length - 2].trim(), body: p[p.length - 1].trim()}));   // 「@media …{選択子{中身」も最後の2つを取る
+for (const file of ['src/assets/survey-form.css', 'src/assets/student.css']) {
+  const all = rulesOf(fs.readFileSync(path.join(root, file), 'utf8'));
+  const twin = s => s.replace(/:has\(input:checked\)/g, '.sv-on').replace(/:has\(input:disabled\)/g, '.sv-dis');
+  const hasRules = all.filter(r => /:has\(input:(checked|disabled)\)/.test(r.sel));
+  const missing = hasRules.filter(r => !all.some(o => o.sel === twin(r.sel) && o.body === r.body)).map(r => r.sel);
+  note('9 ' + path.basename(file) + '：:has() の印ごとに、同じ中身の .sv-on／.sv-dis の規則がある', hasRules.length > 0 && missing.length === 0, missing.join('\n'));
+  const mixed = all.filter(r => /:has\(/.test(r.sel) && /\.sv-(on|dis)\b/.test(r.sel)).map(r => r.sel);
+  note('9 ' + path.basename(file) + '：:has() と .sv-on を1つの規則にまとめていない', mixed.length === 0, mixed.join('\n'));
+}
+const formJs = fs.readFileSync(path.join(root, 'src/assets/survey-form.js'), 'utf8');
+note('9 survey-form.js が、変わるたびと最初に印を塗り直す（paintChecked）',
+  (formJs.match(/paintChecked\(\)/g) || []).length >= 3 && /classList\.toggle\("sv-on"/.test(formJs) && /classList\.toggle\("sv-dis"/.test(formJs));
 
 const ng = checks.filter(x => !x).length;
 console.log(JSON.stringify({ total: checks.length, ng }));
