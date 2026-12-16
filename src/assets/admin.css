@@ -166,6 +166,22 @@ body.admui .mockflag{display:block;background:var(--or-l);color:var(--or-ink);bo
 .bar .bn small{color:var(--sub);font-weight:700;margin-left:4px;}
 .bar.flag .bt i{background:var(--or);}
 .bar.flag .bl,.bar.flag .bn{color:var(--or-ink);}
+/* 進路の希望（集計のいちばん上・admin.js svTop）：棒を太く、選択肢の名前は切らずに折り返す */
+.secttl small{margin-left:8px;font-size:.76rem;font-weight:700;color:var(--sub);}
+.qtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:26px;}
+.qtop .wide{grid-column:1/-1;}
+.qtop .qcard{gap:8px;}
+.qtop .qcard h3{font-size:1.05rem;}
+.qtop .qm{font-size:.8rem;line-height:1.6;}
+.qtop .bar{grid-template-columns:minmax(0,11.5em) minmax(0,1fr) auto;gap:12px;font-size:.92rem;min-height:30px;}
+.qtop .bar .bl{white-space:normal;overflow:visible;line-height:1.35;font-weight:600;}
+.qtop .bar .bt{height:22px;border-radius:0 4px 4px 0;background:none;border-left:2px solid #CFC6DA;}
+.qtop .bar .bt i{border-radius:0 4px 4px 0;}
+.qtop .bar .bt s{height:5px;border-radius:0;opacity:.75;}
+.qtop .bar .bn{min-width:6.2em;font-size:1.05rem;color:var(--ink);}
+.qtop .bar .bn small{font-size:.8rem;}
+.qtop .bar.und .bt i{background:#8F8799;}
+@media(max-width:1100px){.qtop{grid-template-columns:minmax(0,1fr);}}
 .texts{display:flex;flex-wrap:wrap;gap:6px;}
 .texts span{background:#F5F3F7;border-radius:10px;padding:4px 10px;font-size:.8rem;}
 .texts span b{color:var(--sub);margin-left:4px;}
