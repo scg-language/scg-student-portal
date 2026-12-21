@@ -69,6 +69,13 @@
   **流す前に `python tests/test_db_migrations.py`**（DB不要。ポリシーの `to authenticated` 忘れ・
   RPC の `revoke from anon` 忘れ・列の削除・巻き戻し手順の欠落を落とす）。
   ⚠ **それ以前のスキーマは Supabase の中にしか無い**（未決・保留を見よ）
+- **2026-12-21 適用済み（Codex の夜間レビューの指摘から）**：
+  - `db/2026-12-11_run_target_guard.sql`：実施回の対象者判定。クラスが空の人は判定が「不明」になり素通りしていた → `is not true` で断る
+  - `db/2026-12-12_protect_quiz_attempts.sql`：**教材（quiz_sets）は表を直接 DELETE できない**（消す口は `delete_quiz_set` だけ・`quiz.edit` が要る）。
+    受験記録のある教材は外部キー（restrict）が断るので、SQL を直接流しても消えない。検査＝`tests/sql/protect_quiz_attempts_check.sql`（適用前・適用後とも全部 OK）
+  - これに合わせて `tests/test_choices.py --live` は提出をやめた（受験記録ができるとダミーを消せない）。片付けはマスターで `delete_quiz_set`。
+    採点は `tests/sql/choices_scoring_check.sql`（ロールバック・全部 OK）。⚠ `--live` の新しい片付けは、まだ実際には回していない
+  - 残っている食い違い：教材を**足す・直す**のは今も「先生なら誰でも」（`is_teacher`）で、権限の表の `quiz.edit` を見ていない
 
 ### 回答の途中保存（2026-09-06）
 
