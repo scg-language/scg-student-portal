@@ -10,8 +10,10 @@ declare
   v_s uuid; v_set uuid; v_q4 uuid; v_q3 uuid;
   r text := ''; n int; j jsonb;
 begin
-  select id into v_s from public.profiles where role = 'student' and status = 'active' order by student_no limit 1;
-  r := r || case when v_s is not null then ' 0a:OK' else ' 0a:NG' end;
+  -- ★学生は既存のダミー（学籍番号が7けたの数字でない学生＝s001 など）を使う
+  select id into v_s from public.profiles
+   where role = 'student' and status = 'active' and student_no !~ '^\d{7}$' order by student_no limit 1;
+  r := r || case when v_s is not null then ' 0a:OK' else ' 0a:NG(ダミーが足りない)' end;
 
   -- 下ごしらえ：公開中のダミーの教材に、4択（正解=4）と3択（正解=3）を1問ずつ
   insert into public.quiz_sets (title, lesson, is_open) values ('検査用ダミー（採点）', 'test', true) returning id into v_set;

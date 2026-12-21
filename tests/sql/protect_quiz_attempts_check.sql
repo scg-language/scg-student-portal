@@ -15,10 +15,12 @@ declare
   claims_m text; claims_s text;
 begin
   select id into v_m from public.profiles where role = 'master' order by student_no limit 1;
-  select id into v_s from public.profiles where role = 'student' and status = 'active' order by student_no limit 1;
-  update public.profiles set bundle = null where id = v_m;            -- マスター＝常勤の素の形で試す
-  select count(*) into n from public.staff_caps where profile_id = v_m;
-  r := r || case when v_m is not null and v_s is not null and n = 0 then ' 0a:OK' else ' 0a:NG' end;
+  -- ★学生は既存のダミー（学籍番号が7けたの数字でない学生＝s001 など）を使う
+  select id into v_s from public.profiles
+   where role = 'student' and status = 'active' and student_no !~ '^\d{7}$' order by student_no limit 1;
+  update public.profiles set bundle = null where id = v_m;            -- マスター＝常勤の束で試す
+  -- 人ごとの足し引き（staff_caps）は見ない。消す権限が無ければ 3a が NG になって分かる
+  r := r || case when v_m is not null and v_s is not null then ' 0a:OK' else ' 0a:NG(ダミーが足りない)' end;
   claims_m := json_build_object('sub', v_m, 'role', 'authenticated')::text;
   claims_s := json_build_object('sub', v_s, 'role', 'authenticated')::text;
 
