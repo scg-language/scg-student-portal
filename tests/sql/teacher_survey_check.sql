@@ -369,7 +369,7 @@ begin
           jsonb_build_object('t', v_ta, 'nt', true), jsonb_build_object('t', v_tb, 'nt', true)));
         r := r || ' 15b:NG';
   exception when sqlstate '22023' then r := r || ' 15b:OK'; end;
-  -- ★検査A は下の「回2」（14b・開いたまま）にも出るので見える。回1 にしか出ない検査B で確かめる
+  -- ★検査A は上の「回2」（14b で始めた・締切なし＝開いたまま）にも出るので、学生から見えたままになる（仕様どおり）。回1 にしか出ない検査B で確かめる
   r := r || case when not app_hidden.teacher_photo_readable('chk/b.jpg') then ' 15c:OK' else ' 15c:NG' end;
   execute 'reset role';
   select count(*) into n from public.teacher_survey_answers where round_id = v_round;
