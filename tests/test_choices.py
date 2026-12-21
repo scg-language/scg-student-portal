@@ -10,9 +10,14 @@
     **検査はダミーで行う**方針は変えない。
 
 コード・SQL の構造と、並べ替えの決まり方（Node で実行）は DB不要・常に実行。
-DBへ往復する部分（教師アカウントでダミーの3択・4択を作り、読み取り・保存・採点を
+DBへ往復する部分（教師アカウントでダミーの3択・4択を作り、読み取り・途中保存を
 実際に試して消す）は既定ではskip。環境変数 SP_LIVE=1 か --live 引数を付けたときだけ動く。
 ★先に db/2026-09-06_multi_choice.sql を流しておくこと。
+★採点（提出）はここでは試さない（2026-12-21）。提出すると受験記録ができ、受験記録のある教材は
+  db/2026-12-12_protect_quiz_attempts.sql からは誰の権限でも消せない＝ダミーが残るため。
+  採点は tests/sql/choices_scoring_check.sql（ロールバックするので何も残らない）で見る。
+★片付けは「決まった口」delete_quiz_set で行う。消せるのは quiz.edit を持つ人だけなので、
+  マスター（m001）でログインして消す。
 DBに接続できない環境では、有効化していてもskipへ倒れる（FAILにはしない）。
 
 使い方: py -X utf8 tests\\test_choices.py [--live]
@@ -28,7 +33,7 @@ if getattr(sys.stdout, "encoding", "").lower() != "utf-8":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from env_creds import get_teacher_no, get_teacher_pw, get_student_no, get_student_pw, NO_ENV_MSG
+from env_creds import get_teacher_no, get_teacher_pw, get_student_no, get_student_pw, get_master_pw, NO_ENV_MSG
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SQL = os.path.join(ROOT, "db", "2026-09-06_multi_choice.sql")
@@ -181,17 +186,22 @@ class TestChoicesLive(unittest.TestCase):
                         body={"email": f"{no}@stu.scg-portal.jp", "password": pw})
             return b.get("access_token") if st == 200 and b else None
 
-        t_pw, s_pw = get_teacher_pw(), get_student_pw()
-        if not (t_pw and s_pw):
+        t_pw, s_pw, m_pw = get_teacher_pw(), get_student_pw(), get_master_pw()
+        if not (t_pw and s_pw and m_pw):
             self.skipTest(NO_ENV_MSG)
             return
         try:
             ttok = login("t001", t_pw)
             stok = login("l149", s_pw)
+            mtok = login("m001", m_pw)
         except (urllib.error.URLError, OSError) as e:
             self.skipTest(f"DBに接続できないためskip（{e}）")
             return
         self.check("教師・学生でログインできる", bool(ttok) and bool(stok))
+        if not mtok:
+            # 片付けができないなら、ダミーを作る前に止める（残骸を作らない）
+            self.skipTest("マスターでログインできないためskip（片付けの手段が無い）")
+            return
 
         set_id = None
         if ttok and stok:
@@ -243,14 +253,8 @@ class TestChoicesLive(unittest.TestCase):
             self.check("★設問ごとに範囲を見ている（3択に4番目は無い）", st >= 400, str(st))
 
             # ---- 採点 ----
-            st, res = req("/rest/v1/rpc/submit_attempt", stok,
-                          {"p_quiz_set_id": set_id, "p_answers": {q4: 4, q3: 3}, "p_duration_ms": 1000})
-            self.check("★4択・3択が正しく採点される（両方正解=2/2）",
-                  isinstance(res, dict) and res.get("score") == 2 and res.get("total") == 2, str(res)[:100])
-            st, res2 = req("/rest/v1/rpc/submit_attempt", stok,
-                           {"p_quiz_set_id": set_id, "p_answers": {q4: 1, q3: 3}, "p_duration_ms": 1000})
-            self.check("外した分は加点されない（1/2）",
-                  isinstance(res2, dict) and res2.get("score") == 1, str(res2)[:100])
+            # ここでは提出しない（受験記録ができると、ダミーの教材を消せなくなる）。
+            # 4択・3択の採点は tests/sql/choices_scoring_check.sql で見る。
 
             # ---- 学生は選択肢を書き換えられない ----
             st, _ = req("/rest/v1/question_choices", stok,
@@ -265,8 +269,11 @@ class TestChoicesLive(unittest.TestCase):
             self.check("★学生が書き換えても中身は変わらない",
                   st2 == 200 and after and after[0]["label"] == "えらぶ1", f"{st} → {after}")
         finally:
-            # ---- 片付け（回を消せば設問・選択肢・解答も連鎖で消える）----
-            req(f"/rest/v1/quiz_sets?id=eq.{set_id}", ttok, method="DELETE")
+            # ---- 片付け（回を消せば設問・選択肢・解答・下書きも連鎖で消える）----
+            # ★表を直接 DELETE しない。受験記録が0件のときだけ消せる delete_quiz_set を使う。
+            st, d = req("/rest/v1/rpc/delete_quiz_set", mtok, {"p_quiz_set_id": set_id})
+            self.check("決まった口で消せる（受験記録が無いので断られない）",
+                       st == 200 and isinstance(d, dict) and d.get("ok") is True, f"{st}")
             st, left = req(f"/rest/v1/quiz_sets?select=id&id=eq.{set_id}", ttok)
             self.check("ダミーを消せた（残さない）", (left or []) == [], str(left))
 
