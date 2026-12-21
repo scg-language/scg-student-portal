@@ -55,6 +55,8 @@ staff_caps            人ごとの足し引き（束との差だけを持つ）
 | `quiz.editlog.read`（問題の変更の履歴） | | ○ | ○ |
 | `audit.read`（操作の記録） | | | ○ |
 | `caps.manage`（権限を変える） | | | ○ |
+| `teacher_survey.read`（講師アンケートの答えを見る・書き出す。学生の名前つき。2026-12-21 足した。どの束にも入れず人に付ける） | | | |
+| `teacher_survey.manage`（講師アンケートの先生・写真・担当を入れる。回を始める。同上） | | | |
 
 ### 1-3. 関数
 
@@ -184,6 +186,10 @@ quiz_runs に足す：  pass_pct  integer         始めた瞬間の線の写し
 | `view.notice_unread` | はじめのお知らせを「まだ読んでいない学生」の一覧を開いた（記録には人数だけ） |
 | `survey.round.retake_def` | アンケートの回の「設問の写し」を取り直した（回答0件のときだけ。記録には受付が始まっていたかだけ）（2026-12-11） |
 | `view.first_login` | はじめてのログインの受付を開いた（全体＝`first_login`/`all`、クラス＝`class`/クラス名。記録には人数だけ） |
+| `view.teacher_survey_result` | 講師アンケートの答え（名前つき）を開いた（対象＝`survey_round`/回。10分に1行まで。記録には件数だけ）（2026-12-21） |
+| `export.teacher_survey` | 講師アンケートの答えを書き出した（毎回1行。件数だけ）（2026-12-21） |
+| `teacher_survey.teachers.set` | 講師アンケートの先生の札を入れた・直した（人数と写真ありの数だけ）（2026-12-21） |
+| `teacher_survey.round.start` | 講師アンケートの回を始めた（クラス数・担当の数・学生の数だけ）（2026-12-21） |
 
 ## 4本目で決めたこと（設計案からの差）
 
@@ -209,6 +215,7 @@ quiz_runs に足す：  pass_pct  integer         始めた瞬間の線の写し
 | 別 | `db/2026-11-24_account_issue_edge.sql`（発行を Edge Function に移す。3つ足して、下の `issue_student_accounts` を外す） | `tests/sql/account_issue_edge_check.sql`（38項目） | ✅ **適用済み（2026-11-24）**。足すぶんは適用前にロールバックで OK。前の口が無くなったことは適用後に確認。Edge Function `issue-accounts` も同じ日に置いた（`verify_jwt` 有効。事前の問い合わせは通る・トークンなしは 401） |
 | 別 | `db/2026-11-23_account_issue.sql`（学生アカウントの発行。⚠ 5章の3の決定に反して auth の表へ直接書く。上の SQL で置き換える） | `tests/sql/account_issue_check.sql`（23項目） | ✅ **適用済み（2026-11-23）**。適用前・適用後ともロールバック検査は全23項目 OK。検査の行は残っていない・操作の記録は増えていない。ログインなしで呼べる関数は `get_teacher_demo_display` だけ／ログイン中の人が呼べる関数は42本（1本増＝`issue_student_accounts`。中で権限を見る）＝診断の WARN は43件の見込み。足すだけ。画面＝マスター画面「学生」の下（`assets/accounts.js`） |
 | 別 | `db/2026-11-22_notice_langs.sql`（「読みました」の記録の言語に、ベトナム語とウズベク語を足す） | `tests/sql/notice_acks_check.sql`（41項目） | ✅ **適用済み（2026-11-22）**。適用前・適用後にロールバックで確かめた（vi・uz を受け付ける／決まりに無い言語・古い版・直し・ログインなしは断る）。関数は増えていない＝診断の件数は変わらない |
+| 別 | `db/2026-12-21_teacher_survey.sql`（講師アンケート：できること2つ・先生の札・回ごとの担当と対象の写し・答え・写真の置き場・関数5本） | `tests/sql/teacher_survey_check.sql`（全部ロールバックする検査） | 未適用。足すだけ（既存に触るのは `survey_responses` に `teacher_eval` の行だけを断る決まり2つ）。文法は libpg-query（Postgres 18 の文法）で確認済み・DB ではまだ回していない |
 | 別 | `db/2026-11-22_notice_acks.sql`（はじめのお知らせを「読みました」の記録） | `tests/sql/notice_acks_check.sql`（40項目） | ✅ **適用済み（2026-11-22）**。適用前・適用後ともロールバック検査は全40項目 OK。診断は ERROR 0件・WARN 42件（3件増＝`ack_notice`・`my_notice_status`・`notice_unread`。ログインなしで呼べる関数は `get_teacher_demo_display` だけ）。画面はまだつないでいない。足すだけ・既存には触らない。見本＝`src/policy-preview.html` |
 
 2本目で決めたこと：権限を変える口は `set_staff_cap`（人ごとの足し引き）と `set_staff_bundle`（束の付け替え）の2つ。どちらも承認者の記入が必須。自分の「権限を変える」と自分の束は、自分では変えられない（うっかり外して、だれも直せなくなるのを防ぐ）。
