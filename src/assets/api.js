@@ -231,6 +231,21 @@ const api = {
     return res.json();
   },
 
+  /* 非公開の置き場（Storage）の写真に、期限つきの URL を作る（2026-12-21・講師アンケートの先生の写真）。
+   * 作れるかどうかは Storage の決まり（storage.objects の select）が決める＝見てよい写真の分だけ返る。
+   * 返す形＝{ 写真の鍵: URL }。作れなかった鍵は入らない（画面は名前だけで出す） */
+  async signStorage(bucket, paths, expiresIn) {
+    const res = await this._authed("/storage/v1/object/sign/" + encodeURIComponent(bucket), {
+      method: "POST", body: JSON.stringify({ expiresIn: expiresIn || 1800, paths: paths || [] }),
+    });
+    if (!res.ok) throw new Error(M("err.read", "読み込みに失敗しました（{s}）", { s: res.status }));
+    const out = {};
+    ((await res.json()) || []).forEach(r => {
+      if (r && !r.error && typeof r.signedURL === "string" && r.signedURL) out[r.path] = encodeURI(SB_URL + "/storage/v1" + r.signedURL);
+    });
+    return out;
+  },
+
   /* Supabase の Edge Function を、ログイン中の人の資格で呼ぶ（2026-11-24・アカウントの発行）。
    * ★やり直しをしない（tries=1）。作る系の呼び出しを、こちらの判断で2回送らないため。
    *   断られたら status を持つ Error を投げる（404＝まだ置かれていない） */

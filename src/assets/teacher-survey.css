@@ -1,0 +1,56 @@
+/* 講師アンケートの学生の画面（2026-12-21・assets/teacher-survey.js）。#scr-tsurvey の中だけに効く。
+ * 選択肢・質問の箱の見た目は survey-form.css と student.css（.sv-form）をそのまま使う。 */
+body.sp #scr-tsurvey .nt-lang{display:block;margin:0 0 12px auto;background:#fff;border:1.5px solid #D1D5DB;border-radius:99px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:700;color:#374151;cursor:pointer;}
+body.sp #scr-tsurvey .nt-lang[hidden]{display:none;}
+body.sp #scr-tsurvey .msg{margin:10px 0 0;}
+body.sp #scr-tsurvey .ts-loading{color:var(--sub2);padding:18px 4px;margin:0;}
+body.sp #scr-tsurvey .sv-nav .sbtn.primary{height:56px;border-radius:18px;background:var(--navy);color:#fff;font-size:1rem;font-weight:800;
+  box-shadow:0 8px 20px rgba(14,58,99,.25);padding:0;}
+body.sp #scr-tsurvey .sv-nav .sbtn:disabled{opacity:.6;}
+
+/* はじめの説明（回の写しの intro。改行をそのまま出す・ルビがあるので行間を広く） */
+body.sp #scr-tsurvey .ts-intro{background:var(--card);border-radius:22px;padding:18px 16px;box-shadow:var(--shadow-s);
+  white-space:pre-line;font-size:1.02rem;font-weight:600;line-height:2.2;color:var(--ink2);}
+body.sp #scr-tsurvey ruby{ruby-position:over;}
+body.sp #scr-tsurvey rt{font-size:.58em;font-weight:500;}
+
+/* 先生の札：写真 → よみ（大きく）→ 名前 → 曜日。写真のすぐ下に質問が来るので、取り違えにくい */
+body.sp #scr-tsurvey .ts-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;
+  background:var(--card);border-radius:22px;padding:20px 16px 16px;margin:0 0 12px;box-shadow:var(--shadow-s);}
+body.sp #scr-tsurvey .ts-photo{width:140px;height:168px;border-radius:18px;overflow:hidden;background:#E8EEF5;
+  display:grid;place-items:center;margin:0 0 12px;flex:0 0 auto;}
+body.sp #scr-tsurvey .ts-photo img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;}
+body.sp #scr-tsurvey .ts-initial{font-size:3.2rem;font-weight:800;color:#64748B;line-height:1;}
+body.sp #scr-tsurvey .ts-kana{font-size:1.8rem;font-weight:800;line-height:1.35;color:var(--ink2);overflow-wrap:anywhere;}
+body.sp #scr-tsurvey .ts-name{font-size:1.15rem;font-weight:700;line-height:1.5;color:#374151;overflow-wrap:anywhere;}
+body.sp #scr-tsurvey .ts-days{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px;}
+body.sp #scr-tsurvey .ts-day{min-width:2.6em;padding:0 12px;border-radius:999px;background:#EEF3FA;color:#1F3A5F;
+  font-size:1rem;font-weight:800;line-height:2.3;}
+
+/* 「この先生の授業を受けたことがない」 */
+body.sp #scr-tsurvey .sv-form .ts-nt{margin:0 0 8px;line-height:2;}
+body.sp #scr-tsurvey .sv-form .ts-nt-note{margin:4px 4px 14px;font-size:.92rem;line-height:2;}
+body.sp #scr-tsurvey .ts-nt-note[hidden],body.sp #scr-tsurvey .ts-qs[hidden]{display:none;}
+body.sp #scr-tsurvey .sv-form .ts-qs{margin-top:12px;}
+/* 質問4の注（「すぐに先生がかわることはありません」）。選択肢のすぐ下 */
+body.sp #scr-tsurvey .sv-form .ts-note{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#F3F6FA;
+  font-size:.92rem;font-weight:600;line-height:2;color:#374151;}
+
+/* さいごの たしかめ */
+body.sp #scr-tsurvey .ts-check-t{font-size:1.15rem;font-weight:800;line-height:2;color:var(--ink2);margin:0 0 10px;}
+body.sp #scr-tsurvey .ts-list{display:grid;gap:10px;margin:0 0 12px;}
+body.sp #scr-tsurvey .ts-row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--card);
+  border:2px solid transparent;border-radius:18px;box-shadow:var(--shadow-s);}
+body.sp #scr-tsurvey .ts-row.todo{border-color:#DC2626;}
+body.sp #scr-tsurvey .ts-photo.sm{width:52px;height:62px;border-radius:12px;margin:0;}
+body.sp #scr-tsurvey .ts-photo.sm .ts-initial{font-size:1.4rem;}
+body.sp #scr-tsurvey .ts-who{flex:1;min-width:0;}
+body.sp #scr-tsurvey .ts-row-kana{font-size:1.05rem;font-weight:800;line-height:1.4;color:var(--ink2);overflow-wrap:anywhere;}
+body.sp #scr-tsurvey .ts-row-name{font-size:.88rem;font-weight:600;color:#4B5563;overflow-wrap:anywhere;}
+body.sp #scr-tsurvey .ts-state{font-size:.9rem;font-weight:800;line-height:2;}
+body.sp #scr-tsurvey .ts-state.ok{color:#1E7B34;}
+body.sp #scr-tsurvey .ts-state.nt{color:#4B5563;}
+body.sp #scr-tsurvey .ts-state.todo{color:#B42318;}
+body.sp #scr-tsurvey .ts-row .ts-fix{flex:0 0 auto;width:auto;height:44px;padding:0 14px;border:1.5px solid #D1D5DB;border-radius:12px;background:#fff;}
+body.sp #scr-tsurvey .sv-form .ts-check-note,body.sp #scr-tsurvey .ts-check-note{color:var(--sub2);font-size:.9rem;line-height:2;margin:0 4px;}
+@media(max-width:360px){body.sp #scr-tsurvey .ts-photo{width:120px;height:144px;}body.sp #scr-tsurvey .ts-kana{font-size:1.6rem;}}
