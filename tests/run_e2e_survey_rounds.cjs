@@ -330,6 +330,11 @@ async function main() {
     check('複数選択：太郎の3つが別々に1人ずつ数えられる', [cExam.bars['7月のJLPT N2'].n, cExam.bars['EJU（日本留学試験）'].n, cExam.bars['その他'].n], ['1', '1', '1']);
     check('長い記述：集計のカードに全文が出る（途中で切れない・タグにならない）', cOc && cOc.texts, [LONG.trim()]);
     check('日付：「2027年2月15日」と読める', cDate && cDate.texts, ['2027年2月15日']);
+    const top = await ev(`(()=>{const t=document.querySelector("#sv-tab-sum .qtop"),all=[...document.querySelectorAll("#sv-tab-sum .qcard h3")].map(e=>e.textContent);
+      return {first:t===document.querySelector("#sv-tab-sum .qtop,#sv-tab-sum .qgrid"),heads:[...t.querySelectorAll("h3")].map(e=>e.textContent),dup:all.length-new Set(all).size,
+        sorted:[...t.querySelectorAll(".qcard")].every(c=>{const n=[...c.querySelectorAll(".bar")].filter(b=>b.querySelector(".bl").textContent!=="その他").map(b=>+b.querySelector(".bn").childNodes[0].textContent);return n.every((x,i)=>!i||n[i-1]>=x)})}})()`);
+    check('進路の希望：いちばん上に、決めた順で出る', [top.first, top.heads], [true, ['希望する仕事', '第1希望の分野', '第2希望の分野', '希望進路', '学校の検討状況', '希望エリア']]);
+    check('進路の希望：棒は多い順・下の欄に同じ質問が二重に出ない', [top.sorted, top.dup], [true, 0]);
     check('画面にタグが作られていない（<b> は文字のまま）', await ev('document.querySelectorAll("#view-survey .qcard b, #sv-list td b b").length'), 0);
 
     console.log('── PC ⑤一人ずつ・個人詳細 ──');

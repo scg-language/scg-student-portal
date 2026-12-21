@@ -242,19 +242,50 @@
     document.querySelectorAll("#sv-tabs .tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === S.tab ? "true" : "false"));
     ["sum", "each", "rest", "flag"].forEach(k => { byId("sv-tab-" + k).hidden = k !== S.tab; });
   }
+  /* 集計のいちばん上に、この順で出す質問（2026-12-16 きあ：仕事 → 分野 → 卒業後の進路 → 学校の検討状況 → エリア）。
+   * 選ぶ質問だけ。無い定義では何も変わらない。path＝1月の版／path_1・path_2＝12月の版。ここだけ棒を多い順に並べる
+   * （級や時期のように順番に意味がある質問は、下の今までの並びのまま） */
+  const SUM_TOP = ["job", "field_first", "field_second", "path", "path_1", "path_2", "schools_status", "areas"];
+  const isTop = q => SUM_TOP.includes(q.k) && (q.t === "select" || q.t === "multi") && !!q.o;
+  const UNDECIDED = ["undecided", "unknown"];            // 灰色にする答え（flag の付いたものはオレンジが先）
+  const pairOf = k => k.replace(/_(first|second|1|2)$/, "");   // 第1・第2希望は棒の長さのものさしをそろえる
+  const hasAns = (x, k) => !!x.answers && Object.prototype.hasOwnProperty.call(x.answers, k) && x.answers[k] !== "" && x.answers[k] != null;
+  const picked = (x, k, v) => { const a = x.answers[k]; return Array.isArray(a) ? a.includes(v) : a === v; };
+  function svTop(def, resp, prev) {
+    const cards = SUM_TOP.map(k => (def.q || []).find(q => q.k === k && isTop(q))).filter(Boolean).map(q => {
+      const ans = resp.filter(x => hasAns(x, q.k)), pAns = prev ? prev.filter(x => hasAns(x, q.k)) : [];
+      const rows = q.o.map(o => {
+        const n = ans.filter(x => picked(x, q.k, o.v)).length;
+        return { o, n, p: pct(n, ans.length), pp: pAns.length ? pct(pAns.filter(x => picked(x, q.k, o.v)).length, pAns.length) : null };
+      }).sort((a, b) => (a.o.v === "other") - (b.o.v === "other") || b.n - a.n);   // 「その他」は人数に関わらず最後
+      return { q, ans, rows };
+    });
+    if (!cards.length) return "";
+    const max = {};
+    cards.forEach(c => { const k = pairOf(c.q.k); c.rows.forEach(r => { max[k] = Math.max(max[k] || 1, r.p, r.pp || 0); }); });
+    return '<h2 class="secttl">進路の希望<small>多い順</small></h2><div class="qtop">' + cards.map(({ q, ans, rows }) => {
+      const w = p => Math.round(p / max[pairOf(q.k)] * 1000) / 10;
+      const zero = rows.filter(r => !r.n && !r.pp), shown = rows.filter(r => r.n || r.pp);
+      return '<div class="qcard' + (q.k === "job" ? " wide" : "") + '"><h3>' + h(q.sl || q.l.ja) + '</h3><div class="qm">' + h(TYPE_JA[q.t] || q.t) + " ・ 答えた人 " + ans.length + "人</div>"
+        + shown.map(({ o, n, p, pp }) => '<div class="bar' + (o.flag ? " flag" : UNDECIDED.includes(o.v) ? " und" : "") + '" title="' + h(o.ja) + "：" + n + "人（" + p + "%）" + (o.flag ? "（目立たせる答え：" + h(o.flag) + "）" : "") + '">'
+          + '<span class="bl">' + h(o.ja) + '</span><span class="bt"><i style="width:' + w(p) + '%"></i>' + (pp != null ? '<s style="width:' + w(pp) + '%"></s>' : "") + "</span>"
+          + '<span class="bn">' + n + "<small>人 " + p + "%" + (pp != null ? "・前" + pp + "%" : "") + "</small></span></div>").join("")
+        + (zero.length && ans.length ? '<div class="qm">0人：' + zero.map(r => h(r.o.ja)).join("、") + "</div>" : "") + "</div>";
+    }).join("") + "</div>";
+  }
   function svSum(sc) {
     const box = byId("sv-tab-sum"), { def, resp } = sc;
     if (!sc.r) { box.innerHTML = '<div class="panel muted">回を選ぶと集計が出ます。</div>'; return; }
     if (!resp.length) { box.innerHTML = '<div class="panel muted">まだ提出がありません。</div>'; return; }
     const prev = S.compare ? S.prevResp.filter(x => !S.cls || (x.profiles || {}).class_name === S.cls) : null;
     const groups = [];
-    (def.q || []).forEach(q => {
+    (def.q || []).filter(q => !isTop(q)).forEach(q => {
       const key = q.section || "";
       let g = groups.find(x => x.key === key);
       if (!g) { const s = (def.sections || []).find(x => x.key === key); g = { key, title: s ? s.title.ja : "", qs: [] }; groups.push(g); }
       g.qs.push(q);
     });
-    let html = "";
+    let html = svTop(def, resp, prev);
     groups.forEach(g => {
       if (g.title) html += '<h2 class="secttl">' + h(g.title) + "</h2>";
       html += '<div class="qgrid">';

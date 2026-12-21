@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate"><!-- Chrome の自動翻訳を出さない（2026-12-14・SCGドリルと同じ）。ポータルは自分で9言語に切り替える -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCG 学生ポータル — 先生</title>
 <meta name="theme-color" content="#10365e">
@@ -87,7 +88,8 @@
 <main>
 
   <section id="scr-login" hidden>
-    <div class="panel">
+    <!-- ログインは <form> にする（2026-12-14）：送信の合図が無いと、スマホのパスワード保存（iPhone のキーチェーン・Google）が「保存しますか？」を出さない。処理は btn-login の onclick のまま・form は本来の送信だけ止める -->
+    <form class="panel" id="login-form" onsubmit="return false">
       <h2>先生ログイン</h2>
       <div class="field">
         <label for="in-no">先生ID</label>
@@ -97,9 +99,9 @@
         <label for="in-pw">パスワード</label>
         <input id="in-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
       </div>
-      <button class="btn" id="btn-login">ログイン</button>
+      <button class="btn" id="btn-login" type="submit">ログイン</button>
       <div class="msg" id="login-msg"></div>
-    </div>
+    </form>
     <div class="whichscreen">
       ここは <b>先生の画面</b>です（授業中に使うものだけ）。<br>
       問題の登録など、机の仕事は別の画面です。<a href="master.html">マスターの画面へ →</a>
@@ -1071,7 +1073,7 @@ $("btn-login").onclick = async () => {
   }catch(e){ err("login-msg", e.message); }
   finally{ $("btn-login").disabled=false; }
 };
-$("in-pw").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btn-login").click(); });
+/* Enter は form の送信＝btn-login を押した扱いになる（2026-12-14 form にした。keydown を残すと二重にログインする） */
 $("btn-logout").onclick = ()=>{ clearInterval(timer); document.body.classList.remove("authed","proj"); api.logout(); location.reload(); };
 
 (async ()=>{

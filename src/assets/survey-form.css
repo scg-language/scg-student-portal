@@ -41,3 +41,11 @@
 .sv-form.sv-chips .sv-options .sv-option:has(input:disabled){opacity:.5}
 @media(max-width:480px){.sv-form.sv-chips .sv-options .sv-option{padding:6px 14px}}
 @media print{.sv-form.sv-chips .sv-options .sv-option:has(input:checked){background:#fff;color:#000;border-color:#000}.sv-form.sv-chips .sv-options .sv-option:has(input:checked)::before{content:"";flex:0 0 auto;width:14px;height:8px;margin:-4px 2px 0 0;border:solid #000;border-width:0 0 3px 3px;transform:rotate(-45deg)}}
+/* :has() が使えないブラウザのための同じ印（2026-12-15・12/15 の HR で Xiaomi の1台がチップを押しても色が変わらなかった）。
+ * クラス sv-on・sv-dis は survey-form.js の paintChecked() が付ける。
+ * 🔴 :has() の規則と「,」で1つにまとめない。古いブラウザは、読めない書き方が1つでも混ざった規則を丸ごと捨てる */
+.sv-form .sv-option.sv-on{border-color:var(--blue,#3175a7);background:#edf4fb}
+.sv-form.sv-chips .sv-options .sv-option.sv-on{border-color:var(--blue,#3175a7);background:var(--blue,#3175a7);color:#fff}
+.sv-form.sv-chips .sv-options .sv-option.sv-on rt{color:#fff;opacity:.9}
+.sv-form.sv-chips .sv-options .sv-option.sv-dis{opacity:.5}
+@media print{.sv-form.sv-chips .sv-options .sv-option.sv-on{background:#fff;color:#000;border-color:#000}.sv-form.sv-chips .sv-options .sv-option.sv-on::before{content:"";flex:0 0 auto;width:14px;height:8px;margin:-4px 2px 0 0;border:solid #000;border-width:0 0 3px 3px;transform:rotate(-45deg)}}

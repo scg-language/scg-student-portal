@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate"><!-- Chrome の自動翻訳を出さない（2026-12-14・SCGドリルと同じ）。ポータルは自分で9言語に切り替える -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCG 学生ポータル — マスター（スマホ）</title>
 <meta name="theme-color" content="#7B2A70">
@@ -21,7 +22,11 @@
     - 名前はクラスを開いたときだけ。ぜんたい・クラス一覧は数だけ
     - 文字は textContent で入れる（名前は学生のデータ）
     - クラスは毎回えらぶ。前に見たクラスを自動で開かない
-  ★担任のクラスを上に出す案は、担任のデータが DB に無いので今は出さない（つなぎこみ待ち）
+  2026-12-14 ②に「担任ごと」の欄を足した（クラスの欄はその下に残す）。HR は担任ごとに教室を移り、担任の学生は5〜7クラスにまたがるため
+    - 分け方は profiles.homeroom_id。だれにも付いていなければ担任の欄は出さない（今までどおりクラスだけ）
+    - #/hr/<回>/<担任の id>（"-"＝担任なし）＝③と同じ声かけリスト。名前の下にクラスも出す。ログインしている人の担任をいちばん上に（自動では開かない）
+    - ④全体にも「担任別」を足した（クラス別の上）
+    - 担任を付けるのは情報管理者（set_homeroom）。付け方はドライブ 05_自分用\担任の割り当て\set_homeroom.py（学生マスタDB の担任列から）
   ★?demo=1 … 見本データで動く（ログインしない・DBを読まない）。見た目の確認と Claude Design 用
 
   2026-11-20 おわった回をしまう・見られる（きあ決定：基本の機能はスマホと PC で同じにする）
@@ -112,6 +117,15 @@ h2.sec{margin:4px 2px 0;font-size:14px;font-weight:800;color:var(--sub)}
 .cls .c{font-size:16px;font-weight:800}
 .cls .l{font-size:12px;font-weight:700}
 .rest-t{color:var(--rest)} .ok-t{color:var(--ok)}
+/* 担任の選択（2026-12-14）。名前が入るので2列。自分の担任は紫の縁 */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.hrc{background:#fff;border:2px solid transparent;border-radius:14px;padding:12px;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:72px;
+  box-shadow:0 1px 2px rgba(17,24,39,.05);cursor:pointer;text-align:left}
+.hrc.me{border-color:var(--pp);grid-column:1 / -1}
+.hrc .c{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.hrc .you{font-size:12px;font-weight:800;color:var(--pp)}
+.hrc .l{font-size:12px;font-weight:700}
+.rows.hr button{grid-template-columns:minmax(0,9em) minmax(0,1fr) 72px}
 
 /* 絞り込み */
 .tabs{display:flex;gap:8px;padding:12px 16px 0;max-width:520px}
@@ -283,11 +297,18 @@ function targetsOf(r, all){
 }
 
 /* ════════ データ ════════ */
-const D = { students: [], stuAt: 0, rounds: [], resp: {}, loadedAt: 0 };
+const D = { students: [], stuAt: 0, staff: new Map(), rounds: [], resp: {}, loadedAt: 0 };
 
+/* 担任（2026-12-14 きあ「HR は担任ごとに教室を移る。クラスごとだけではまずい」）
+   ・学生の profiles.homeroom_id（担任＝マスターのアカウント。db/2026-11-22_account_status.sql）で分ける
+   ・担任の名前は profiles（role=master）の display_name。職員は全員の profiles を読める（RLS「read own or teacher」） */
 async function loadStudents(force){
   if(!force && D.students.length && Date.now() - D.stuAt < 60000) return;
-  D.students = await api.get("/rest/v1/profiles?select=id,student_no,display_name,class_name&role=eq.student&order=student_no");
+  D.students = await api.get("/rest/v1/profiles?select=id,student_no,display_name,class_name,homeroom_id&role=eq.student&order=student_no");
+  if(!D.staff.size || force){
+    const st = await api.get("/rest/v1/profiles?select=id,student_no,display_name&role=eq.master&order=student_no");
+    D.staff = new Map(st.map(x => [x.id, { no: x.student_no || "", name: x.display_name || "" }]));
+  }
   D.stuAt = Date.now();
 }
 /* ★answers は読まない（このスマホ画面に回答の中身を持ち込まない） */
@@ -320,10 +341,11 @@ async function reloadRound(rid){
   await loadResp([rid]);
   D.loadedAt = Date.now();
 }
-/* 1つの回の数字。cls を渡すとそのクラスだけ */
-function scope(r, cls){
+/* 1つの回の数字。g を渡すとその中だけ＝文字列ならそのクラス／{ hr: 担任の id（担任なしは ""）} ならその担任 */
+const inGroup = (s, g) => g == null ? true : typeof g === "string" ? (s.class_name || "") === g : (s.homeroom_id || "") === g.hr;
+function scope(r, g){
   let tg = targetsOf(r, D.students);
-  if(cls != null) tg = tg.filter(s => (s.class_name || "") === cls);
+  if(g != null) tg = tg.filter(s => inGroup(s, g));
   const ids = new Set(tg.map(s => s.id));
   const done = (D.resp[r.id] || []).filter(x => ids.has(x.student_id));
   const doneIds = new Set(done.map(x => x.student_id));
@@ -334,14 +356,28 @@ function classesOf(r){
   const tg = targetsOf(r, D.students);
   return [...new Set(tg.map(s => s.class_name || ""))].sort((a, b) => a.localeCompare(b, "ja", {numeric:true}));
 }
+/* 対象の学生の担任（id の並び）。ログインしている人がいちばん上・あとは ID の順（m001…）・担任なし（""）は最後。
+   担任がだれにも付いていなければ空＝担任の欄は出さない */
+const myId = () => (api.profile && api.profile.id) || "";
+const hrName = id => id ? ((D.staff.get(id) || {}).name || "（名前なし）") + " 先生" : "担任なし";
+function homeroomsOf(r){
+  const ids = [...new Set(targetsOf(r, D.students).map(s => s.homeroom_id || ""))];
+  if(!ids.some(Boolean)) return [];
+  const me = myId(), isMe = id => !!me && id === me, no = id => (D.staff.get(id) || {}).no || "~";
+  return ids.sort((a, b) => isMe(b) - isMe(a) || (!a) - (!b) || no(a).localeCompare(no(b), "ja", {numeric:true}));
+}
 
 /* ════════ 見本データ（?demo=1）★実在の学生は入れない ════════ */
 function demoData(){
   if(D.students.length) return;
   const cls = ["A1","A2","A3","A4","B1","B2","B3","C1","C2","C3"], sizes = [25,26,25,25,24,26,27,27,25,26], rests = [3,0,7,11,0,5,2,9,0,14];
   let n = 0;
+  // 担任の見本＝4人。1つの担任が いくつものクラスにまたがる（本物と同じ形）。最後の1人だけ担任なし
+  D.staff = new Map([["h1", { no: "m901", name: "見本 担任A" }], ["h2", { no: "m902", name: "見本 担任B" }], ["h3", { no: "m903", name: "見本 担任C" }], ["h4", { no: "m904", name: "見本 担任D" }]]);
   cls.forEach((c, ci) => { for(let i = 0; i < sizes[ci]; i++){ n++;
-    D.students.push({ id: "s"+n, student_no: "2604" + String(900 + n).slice(-3), display_name: "見本 学生" + String(n).padStart(3,"0"), class_name: c + "クラス" }); } });
+    D.students.push({ id: "s"+n, student_no: "2604" + String(900 + n).slice(-3), display_name: "見本 学生" + String(n).padStart(3,"0"), class_name: c + "クラス",
+      homeroom_id: "h" + (1 + (n * 7 + ci) % 4) }); } });
+  D.students[D.students.length - 1].homeroom_id = null;
   const DAY = 86400000, now = Date.now(), iso = ms => new Date(ms).toISOString();
   const r = { id: "demo1", survey_key: (SURVEYS[0] || {}).key, title: "12月", class_names: [], student_ids: [],
     opens_at: iso(now - 2*DAY), closes_at: iso(now + 2*DAY), is_void: false };
@@ -424,6 +460,7 @@ async function route(){
   if(p[0] === "past") return viewPast();
   if(p[0] === "pick" && r) return viewPick(r);
   if(p[0] === "class" && r && p[2] != null) return viewClass(r, p[2]);
+  if(p[0] === "hr" && r && p[2] != null) return viewClass(r, { hr: p[2] === "-" ? "" : p[2] });   // 担任ごと（"-"＝担任なし）
   if(p[0] === "all" && r) return viewAll(r);
   return viewHome();
 }
@@ -477,7 +514,7 @@ function viewHome(){
     const cnt = el("div", "cnt"); cnt.appendChild(el("span", "n", String(sc.done.length))); cnt.appendChild(el("span", "of", "/ " + sc.tg.length + "人 提出"));
     cnt.appendChild(el("span", "p", p + "%")); card.appendChild(cnt);
     card.appendChild(bar(p));
-    card.appendChild(chevBtn("go", "クラスを選んで確認する", null, () => go("/pick/" + r.id)));
+    card.appendChild(chevBtn("go", homeroomsOf(r).length ? "担任・クラスを選んで確認する" : "クラスを選んで確認する", null, () => go("/pick/" + r.id)));
     card.appendChild(chevBtn("sub-go", "全体の提出状況", ICON.chart, () => go("/all/" + r.id)));
     m.appendChild(card);
   });
@@ -775,12 +812,29 @@ function viewPast(){
   m.appendChild(el("p", "note", "締切を過ぎた回と、締切がなく開始から " + RoundState.ARCHIVE_DAYS + "日たった回を新しい順に並べています。"));
 }
 
-/* ② クラスの選択 */
+/* ② 担任・クラスの選択（2026-12-14 担任の欄を上に足した。HR は担任ごとに教室を移るため。クラスの欄はそのまま下に残す） */
+const hrHash = (r, id) => "/hr/" + r.id + "/" + (id ? encodeURIComponent(id) : "-");
+const restLabel = sc => sc.rest.length ? "未提出 " + sc.rest.length + "人" : "全員提出";
 function viewPick(r){
-  header({ back: homeOf(r), sub: roundName(r), title: "クラスを選択" });
+  const hrs = homeroomsOf(r);
+  header({ back: homeOf(r), sub: roundName(r), title: hrs.length ? "担任・クラスを選択" : "クラスを選択" });
   $("tabs").hidden = true;
   const m = $("main"); m.replaceChildren();
-  m.appendChild(el("h2", "sec", "クラス"));
+  if(hrs.length){
+    m.appendChild(el("h2", "sec", "担任ごと"));
+    const gh = el("div", "grid2"); gh.id = "hr-grid";
+    hrs.forEach(id => {
+      const sc = scope(r, { hr: id }), b = el("button", "hrc" + (id && id === myId() ? " me" : "")); b.type = "button";
+      b.appendChild(el("span", "c", hrName(id)));
+      if(id && id === myId()) b.appendChild(el("span", "you", "あなたの担任"));
+      b.appendChild(el("span", "l " + (sc.rest.length ? "rest-t" : "ok-t"), restLabel(sc) + "（" + sc.tg.length + "人中）"));
+      b.setAttribute("aria-label", hrName(id) + "　" + restLabel(sc));
+      b.onclick = () => go(hrHash(r, id));
+      gh.appendChild(b);
+    });
+    m.appendChild(gh);
+  }
+  m.appendChild(el("h2", "sec", "クラスごと"));
   const g = el("div", "grid3");
   classesOf(r).forEach(c => {
     const sc = scope(r, c), b = el("button", "cls"); b.type = "button";
@@ -791,7 +845,7 @@ function viewPick(r){
     g.appendChild(b);
   });
   m.appendChild(g);
-  m.appendChild(el("p", "note", "クラスは毎回選びます。前回見たクラスは自動では開きません。"));
+  m.appendChild(el("p", "note", (hrs.length ? "担任・クラスは" : "クラスは") + "毎回選びます。前回見たものは自動では開きません。"));
 }
 
 /* ③ 提出の状況（HR中・10秒ごと）— 案A：声かけリスト（2026-11-20） */
@@ -820,7 +874,10 @@ function doneList(rows, byId){
 function drawClass(r, c, keepScroll){
   const y = window.scrollY;
   const sc = scope(r, c), p = pct(sc.done.length, sc.tg.length);
-  const hd = header({ back: "/pick/" + r.id, backLabel: "クラスの選択に戻る", sub: roundName(r), title: (short(c) || "クラスなし") + " クラス", live: closed(r) ? "closed" : "on" });
+  const byHr = typeof c !== "string";   // 担任ごと＝名前の下にクラスも出す（いくつものクラスにまたがるため）
+  const title = byHr ? (c.hr ? hrName(c.hr) + "の担任" : "担任なし") : (short(c) || "クラスなし") + " クラス";
+  const sub2 = s => (byHr && s.class_name ? short(s.class_name) + "・" : "") + (s.student_no || "");
+  const hd = header({ back: "/pick/" + r.id, backLabel: "担任・クラスの選択に戻る", sub: roundName(r), title, live: closed(r) ? "closed" : "on" });
   const big = el("div", "hd-big");
   const lf = el("div"); lf.appendChild(el("div", "k", "未提出"));
   const v = el("div", "v"); v.appendChild(el("b", null, String(sc.rest.length))); v.appendChild(el("span", null, "人")); lf.appendChild(v); big.appendChild(lf);
@@ -841,7 +898,7 @@ function drawClass(r, c, keepScroll){
     if(!sc.rest.length) sec.appendChild(el("div", "empty", "全員提出しました。"));
     else { const ul = el("ul", "list rest");
       sc.rest.forEach(s => { const li = el("li"); const d = el("span", "dot"); d.setAttribute("aria-hidden", "true"); li.appendChild(d);
-        const nm = el("span", "nm"); nm.appendChild(el("b", null, s.display_name || "（名前なし）")); nm.appendChild(el("span", null, s.student_no || ""));
+        const nm = el("span", "nm"); nm.appendChild(el("b", null, s.display_name || "（名前なし）")); nm.appendChild(el("span", null, sub2(s)));
         li.appendChild(nm); li.appendChild(el("span", "badge", "未提出")); ul.appendChild(li); });
       sec.appendChild(ul); }
     m.appendChild(sec);
@@ -875,6 +932,19 @@ function viewAll(r){
   if(r.closes_at){ const n = Math.ceil((new Date(r.closes_at).getTime() - Date.now()) / 86400000);
     card.appendChild(el("div", "due", "締切 " + md(new Date(r.closes_at)) + " " + hm(new Date(r.closes_at)) + " ／ " + (closed(r) ? "締切済み" : "残り " + n + "日"))); }
   m.appendChild(card);
+  // 担任別（2026-12-14）。名前の欄は広め（rows.hr）。押すとその担任の声かけリスト
+  const hrs = homeroomsOf(r);
+  if(hrs.length){
+    m.appendChild(el("h2", "sec", "担任別（未提出が多い順）"));
+    const hrRows = hrs.map(id => ({ id, s: scope(r, { hr: id }) })).sort((a, b) => b.s.rest.length - a.s.rest.length);
+    const uh = el("ul", "list rows hr"); uh.id = "all-hr";
+    hrRows.forEach(({ id, s }) => { const li = el("li"), b = el("button"); b.type = "button";
+      b.appendChild(el("span", "c", hrName(id)));
+      const bb = el("span", "b"); bb.setAttribute("aria-hidden", "true"); const i = el("i"); i.style.width = pct(s.done.length, s.tg.length) + "%"; bb.appendChild(i); b.appendChild(bb);
+      b.appendChild(el("span", "l " + (s.rest.length ? "rest-t" : "ok-t"), s.rest.length ? "未提出 " + s.rest.length : "全員提出"));
+      b.onclick = () => go(hrHash(r, id)); li.appendChild(b); uh.appendChild(li); });
+    m.appendChild(uh);
+  }
   m.appendChild(el("h2", "sec", "クラス別（未提出が多い順）"));
   const rows = classesOf(r).map(c => ({ c, s: scope(r, c) })).sort((a, b) => b.s.rest.length - a.s.rest.length || a.c.localeCompare(b.c, "ja", {numeric:true}));
   const ul = el("ul", "list rows");
@@ -884,7 +954,7 @@ function viewAll(r){
     b.appendChild(el("span", "l " + (s.rest.length ? "rest-t" : "ok-t"), s.rest.length ? "未提出 " + s.rest.length : "全員提出"));
     b.onclick = () => go("/class/" + r.id + "/" + encodeURIComponent(c)); li.appendChild(b); ul.appendChild(li); });
   m.appendChild(ul);
-  m.appendChild(el("p", "note", "ここは件数だけです。名前はクラスを開くと表示されます。"));
+  m.appendChild(el("p", "note", "ここは件数だけです。名前は担任・クラスを開くと表示されます。"));
 }
 
 /* ════════ メニュー・ログイン ════════ */
@@ -900,13 +970,13 @@ function viewLogin(msg){
   header({ title: "学生ポータル", tag: "MASTER" });
   $("tabs").hidden = true;
   const m = $("main"); m.replaceChildren();
-  const box = el("div", "login");
+  const box = el("form", "login"); box.onsubmit = () => false;   // form にする（2026-12-14）：送信の合図が無いとスマホのパスワード保存が出ない
   box.appendChild(el("h1", "pg", "マスターログイン"));
   const f1 = el("div"), l1 = el("label", null, "マスターID"); l1.htmlFor = "in-no"; const i1 = el("input"); i1.id = "in-no"; i1.type = "text";
   i1.autocapitalize = "none"; i1.autocomplete = "username"; i1.placeholder = "m001"; f1.appendChild(l1); f1.appendChild(i1); box.appendChild(f1);
   const f2 = el("div"), l2 = el("label", null, "パスワード"); l2.htmlFor = "in-pw"; const i2 = el("input"); i2.id = "in-pw"; i2.type = "password";
   i2.autocomplete = "current-password"; f2.appendChild(l2); f2.appendChild(i2); box.appendChild(f2);
-  const btn = el("button", "go", "ログイン"); btn.type = "button"; box.appendChild(btn);
+  const btn = el("button", "go", "ログイン"); btn.type = "submit"; box.appendChild(btn);
   const ms = el("div", "msg err"); if(msg) ms.textContent = msg; box.appendChild(ms);
   m.appendChild(box);
   if(window.attachPasswordEye) window.attachPasswordEye(box);   // 目のマーク（2026-12-03 きあ「パスなしではじかれた。表示できるように」）
@@ -919,10 +989,13 @@ function viewLogin(msg){
       if(p.role === "teacher"){ api.logout(); throw new Error("ここはマスター用の画面です。先生は teacher.html を開いてください。"); }
       if(p.role !== "master"){ api.logout(); throw new Error("マスターのアカウントでログインしてください"); }
       await enter();
+      /* ログイン成功の合図（2026-12-14）：Safari は form の送信のあと「次のページ移動」で「パスワードを保存しますか？」を出すことが多い。
+         この画面はログインしても URL が変わらないので、履歴を1つ足して合図にする（同じ URL・見た目は変わらない） */
+      try{ history.pushState(null, "", location.href); }catch(e){}
     }catch(e){ ms.textContent = e.message; }
     finally{ btn.disabled = false; }
   };
-  i2.addEventListener("keydown", e => { if(e.key === "Enter") btn.click(); });
+  // Enter は form の送信＝btn を押した扱いになる（keydown を残すと二重にログインする）
 }
 
 /* パスワードの決め直し（2026-12-03）。はじめのパスワード（scg＋ID）のままなら、決め直すまで先へ進ませない。

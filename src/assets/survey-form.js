@@ -250,8 +250,8 @@
         if (q.t !== "date") input.maxLength = q.maxLength || 2000;
       }
       input.setAttribute("aria-describedby", id + "-error");
-      input.addEventListener("input", () => { updateVisibility(); clearErrors(); });
-      input.addEventListener("change", () => { updateVisibility(); clearErrors(); });
+      input.addEventListener("input", () => { updateVisibility(); paintChecked(); clearErrors(); });
+      input.addEventListener("change", () => { updateVisibility(); paintChecked(); clearErrors(); });
       field.appendChild(input);
       const error = make("p", "", "sv-field-error"); error.id = id + "-error"; error.hidden = true;
       field.appendChild(error); container.appendChild(field);
@@ -279,6 +279,17 @@
         row.hidden = hidden;
         if (!hidden) numbers.get(q.k).textContent = q.showWhen ? "" : (++visibleNumber) + ". ";
         row.querySelectorAll("input, select").forEach(el => { el.disabled = hidden; });
+      });
+    }
+    /* 選んだ印を、CSS の :has() に頼らずクラス（sv-on・sv-dis）でも付ける（2026-12-15）。
+     * :has() が使えない古いブラウザ（Chrome 105 より前の作りのもの。中国版の Xiaomi の標準ブラウザなど）では、
+     * チップの本物のチェックは見えないので、押しても何も変わらないように見えていた（12/15 の HR で1名が答えられなかった）。
+     * 答えを持つのは今までどおり本物のチェック・ラジオ。ここは見た目だけ。変わるたびに全部を塗り直す */
+    function paintChecked() {
+      container.querySelectorAll(".sv-option").forEach(option => {
+        const box = option.querySelector("input");
+        option.classList.toggle("sv-on", !!(box && box.checked));
+        option.classList.toggle("sv-dis", !!(box && box.disabled));
       });
     }
     function clearErrors() {
@@ -311,7 +322,7 @@
       return validate(def, read(), {lang}).errors.filter(e => keys.includes(e.key));
     }
     function pageOfKey(key) { return pages.findIndex(p => p.keys.includes(key)); }
-    updateVisibility();
+    updateVisibility(); paintChecked();
     return {read, showErrors, validate: () => validate(def, read(), {lang}), clearErrors,
       pages: () => pages.map(p => ({key: p.key, title: p.title})), showPage, page: () => current, pageErrors, pageOfKey};
   }

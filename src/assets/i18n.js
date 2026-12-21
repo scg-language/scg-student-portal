@@ -88,6 +88,8 @@ const I18N = {
     "ex.inschool": "がっこうで うけます",
     "ex.none": "つぎの しけんは まだ きまっていません",
     "ex.g.1年生": "1ねんせい", "ex.g.2年生": "2ねんせい",
+    "ex.t.chukan": "ちゅうかん しけん", "ex.t.kimatsu": "きまつ しけん", "ex.t.kanji": "かんじ テスト", "ex.t.kaiwa": "かいわ しけん",
+    "ex.d.chukan": "ぶんぽう・どっかい・ちょうかい",
     // 2026-11 新デザイン（ホーム・タブ・下から出るシート・マイ）
     "home.greet.m": "おはよう ございます", "home.greet.a": "こんにちは", "home.greet.e": "こんばんは", "home.sep": "、",
     "hero.todo": "まだ こたえて いません", "hero.start": "はじめる", "hero.due": "しめきり {d}",
@@ -198,6 +200,8 @@ const I18N = {
     "ex.inschool": "Held at school",
     "ex.none": "The next exam date has not been decided yet.",
     "ex.g.1年生": "Year 1", "ex.g.2年生": "Year 2",
+    "ex.t.chukan": "Midterm exam", "ex.t.kimatsu": "Final exam", "ex.t.kanji": "Kanji test", "ex.t.kaiwa": "Speaking test",
+    "ex.d.chukan": "Grammar, reading, listening",
     "home.greet.m": "Good morning", "home.greet.a": "Hello", "home.greet.e": "Good evening", "home.sep": ", ",
     "hero.todo": "Not answered yet", "hero.start": "Start", "hero.due": "Due {d}",
     "hero.more": "{n} more", "hero.alldone": "All surveys submitted", "hero.view": "View",
@@ -274,11 +278,24 @@ function setLang(code, persist) {
   applyI18n();
   window.dispatchEvent(new CustomEvent("sp:lang", { detail: code }));
 }
-/* 起動時: 前回選んだ言語があればそれ、無ければ日本語 */
+/* 起動時: 前回選んだ言語があればそれ。無ければスマホの表示言語（9言語のどれかなら）、それも無ければ日本語。
+   2026-12-14 きあ：12/12 の導入で、パスワードの決め直しが日本語で出た。iPhone は Safari で選んだ言語が
+   ホーム画面の Webアプリに引き継がれない（保存場所が別）ため。スマホの言語は保存しない（🌐 で選んだときだけ保存） */
+function deviceLang() {
+  let list = [];
+  try { list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ""]; } catch (e) {}
+  for (const l of list) {
+    const b = String(l || "").toLowerCase().split("-")[0];
+    if (b === "ja") return "ja";
+    const L = LANGS.find(x => x.code === b);
+    if (L && L.ready && I18N[b]) return b;
+  }
+  return "ja";
+}
 function initLang() {
   let c = null;
   try { c = localStorage.getItem("sp_lang"); } catch (e) {}
-  setLang(c && I18N[c] ? c : "ja", false);
+  setLang(c && I18N[c] ? c : deviceLang(), false);
 }
 
 /* ヘッダー右上の「🌐 言語」ボタン＋メニュー。押すと一覧、選ぶと切替（記憶される） */
