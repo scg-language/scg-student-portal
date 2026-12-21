@@ -3,6 +3,8 @@
 -- 過去の SQL は変更せず、直接削除・連鎖削除・同時提出の穴だけを閉じる。
 -- 適用前: py -X utf8 tests/test_db_migrations.py
 --         py -X utf8 tests/test_delete_quiz_set.py
+-- 適用前・適用後: tests/sql/protect_quiz_attempts_check.sql（最後に例外で止めて全部ロールバック）
+-- ★tests/test_choices.py --live の片付けは delete_quiz_set に替えてある（直接 DELETE はもう通らない）
 
 begin;
 
