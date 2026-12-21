@@ -375,7 +375,8 @@ function demoData(){
   // 担任の見本＝4人。1つの担任が いくつものクラスにまたがる（本物と同じ形）。最後の1人だけ担任なし
   D.staff = new Map([["h1", { no: "m901", name: "見本 担任A" }], ["h2", { no: "m902", name: "見本 担任B" }], ["h3", { no: "m903", name: "見本 担任C" }], ["h4", { no: "m904", name: "見本 担任D" }]]);
   cls.forEach((c, ci) => { for(let i = 0; i < sizes[ci]; i++){ n++;
-    D.students.push({ id: "s"+n, student_no: "2604" + String(900 + n).slice(-3), display_name: "見本 学生" + String(n).padStart(3,"0"), class_name: c + "クラス",
+    // 見本の学籍番号は 999 から降りる（999・998…）。末尾の小さい番号は実在の番号と重なりうるので使わない
+    D.students.push({ id: "s"+n, student_no: "2604" + String(1000 - n), display_name: "見本 学生" + String(n).padStart(3,"0"), class_name: c + "クラス",
       homeroom_id: "h" + (1 + (n * 7 + ci) % 4) }); } });
   D.students[D.students.length - 1].homeroom_id = null;
   const DAY = 86400000, now = Date.now(), iso = ms => new Date(ms).toISOString();
