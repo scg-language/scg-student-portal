@@ -220,6 +220,86 @@ class TestSurveyFormModel(unittest.TestCase):
         result = self.evaluate(dict(BASE_ANSWERS, day="2028-02-29"))
         self.assertTrue(result["ok"], result.get("errors"))
 
+    def test_century_leap_year_rule(self):
+        """100で割れる年は平年、400で割れる年はうるう年。"""
+        for value, accepted in [("1900-02-29", False), ("2000-02-29", True),
+                                ("2100-02-29", False), ("2400-02-29", True)]:
+            with self.subTest(value=value):
+                result = self.evaluate(dict(BASE_ANSWERS, day=value))
+                self.assertEqual(result["ok"], accepted, result.get("errors"))
+                self.assertEqual([e["key"] for e in result["errors"]],
+                                 [] if accepted else ["day"])
+
+    def test_month_end_and_overflow(self):
+        """Dateによる翌月への自動繰り上がりを、正しい日付と扱わない。"""
+        for month, last_day in enumerate([31, 28, 31, 30, 31, 30,
+                                          31, 31, 30, 31, 30, 31], 1):
+            for day, accepted in [(last_day, True), (last_day + 1, False)]:
+                value = f"2027-{month:02d}-{day:02d}"
+                with self.subTest(value=value):
+                    result = self.evaluate(dict(BASE_ANSWERS, day=value))
+                    self.assertEqual(result["ok"], accepted, result.get("errors"))
+                    self.assertEqual([e["key"] for e in result["errors"]],
+                                     [] if accepted else ["day"])
+
+    def test_zero_month_and_day_are_rejected(self):
+        for value in ["2027-00-15", "2027-01-00", "2027-00-00"]:
+            with self.subTest(value=value):
+                result = self.evaluate(dict(BASE_ANSWERS, day=value))
+                self.assertFalse(result["ok"])
+                self.assertEqual([e["key"] for e in result["errors"]], ["day"])
+
+    def test_date_requires_padded_iso_format_without_time(self):
+        for value in ["2027-1-15", "2027-01-5", "2027/01/15", "27-01-15",
+                      "2027-01-15T00:00:00Z", "2027-01-15 00:00",
+                      "２０２７-０１-１５", "2027- 01-15"]:
+            with self.subTest(value=value):
+                result = self.evaluate(dict(BASE_ANSWERS, day=value))
+                self.assertFalse(result["ok"])
+                self.assertEqual([e["key"] for e in result["errors"]], ["day"])
+
+    def test_date_trims_surrounding_whitespace(self):
+        result = self.evaluate(dict(BASE_ANSWERS, day=" \t2027-01-15\n "))
+        self.assertTrue(result["ok"], result.get("errors"))
+        self.assertEqual(result["answers"]["day"], "2027-01-15")
+
+    def test_date_rejects_non_string_values(self):
+        for value in [20270115, False, ["2027-01-15"], {"day": "2027-01-15"}]:
+            with self.subTest(value=value):
+                result = self.evaluate(dict(BASE_ANSWERS, day=value))
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["errors"],
+                                 [{"key": "day", "message": "回答の形式が正しくありません。"}])
+
+    def test_optional_date_can_be_empty_or_absent(self):
+        answers = dict(BASE_ANSWERS)
+        del answers["day"]
+        for answer in [answers] + [dict(BASE_ANSWERS, day=v) for v in ["", " \t", None]]:
+            with self.subTest(answer=answer):
+                result = self.evaluate(answer)
+                self.assertTrue(result["ok"], result.get("errors"))
+                self.assertEqual(result["answers"]["day"], "")
+
+    def test_conditional_date_validates_only_visible_answers(self):
+        """非表示の古い日付は送らず、表示中の必須日付は検査する。"""
+        definition = {"q": [dict(q, required=True,
+                                showWhen={"key": "status", "is": "decided"})
+                             if q["k"] == "day" else q for q in FIXTURE["q"]]}
+        for day in ["", "2027-02-30", "2027-02-28"]:
+            for status in ["undecided", "decided"]:
+                with self.subTest(day=day, status=status):
+                    result = node_value("form.validate(input.def,input.answers,{lang:'ja'})",
+                                        {"def": definition,
+                                         "answers": dict(BASE_ANSWERS, day=day, status=status)})
+                    accepted = status == "undecided" or day == "2027-02-28"
+                    self.assertEqual(result["ok"], accepted, result.get("errors"))
+                    self.assertEqual([e["key"] for e in result["errors"]],
+                                     [] if accepted else ["day"])
+                    if status == "undecided":
+                        self.assertNotIn("day", result["answers"])
+                    else:
+                        self.assertEqual(result["answers"]["day"], day)
+
     def test_unknown_choice_and_wrong_types_are_rejected(self):
         invalid = [dict(BASE_ANSWERS, status="not_in_options"),
                    dict(BASE_ANSWERS, concerns="money"),
