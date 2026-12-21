@@ -647,12 +647,12 @@
   `node tests/run_e2e_career_survey.cjs`（言語のボタン・ネパール語で開く・答えが残る・断る文・ポータルの言語は英語のまま・7言語で開く・ヘッダーで戻る）
 - 訳の正しさは担保しない（上の「訳は Claude が作る」）。検分の1枚とメモはドライブ `【学生ポータル】 Student Portal 8_アンケートの訳\`
 
-## 講師アンケート（2026-12-21・ブランチ `work/2026-12-21-teacher-survey`・DB は未適用・未公開）
+## 講師アンケート（2026-12-21・ブランチ `work/2026-12-21-teacher-survey`・DB は適用済み・画面は未公開）
 
 学生が、自分の（回を始めた時点の）クラスの先生について答える。仕様の正本はドライブ `07_デザイン指示書\仕様_講師アンケート_2027-01.md`。
 決まりは `docs/yakusoku.md` の4-3（答えは学生の名前つき・読めるのは `teacher_survey.read` を持つ人だけ）。
 
-- DB＝`db/2026-12-21_teacher_survey.sql`（未適用）。回は今のアンケートの回に乗せる（`survey_key`＝`teacher_eval`・対象は `student_ids` の写し）。
+- DB＝`db/2026-12-21_teacher_survey.sql`（2026-12-21 に個人の窓で適用。先生・回はまだ0件）。回は今のアンケートの回に乗せる（`survey_key`＝`teacher_eval`・対象は `student_ids` の写し）。
   答えは別の表 `teacher_survey_answers`（だれも直接は読めない）。`survey_responses` には「出した」の印（中身は空）だけを、提出の関数が書く
 - 学生の画面＝`src/assets/teacher-survey.js`・`teacher-survey.css`＋ `index.html` の `#scr-tsurvey`。`openSurvey()` の先頭で、`teacher_eval` の回だけこちらへ回す。
   流れ＝はじめの説明 → 先生ごとに1ページ（写真・よみ（大きく）・名前・曜日 → 「受けたことがない」→ 質問）→ さいごの たしかめ（なおす）→ 送る。
@@ -663,12 +663,23 @@
   - 下書きは画面のメモリだけ（ログアウトで消す）。写真は `api.signStorage()` で期限つきの URL（30分）。無い・読めないときは名前の1文字目
   - 日本語は、やさしい日本語＋ルビの記法。ルビは `SurveyForm.fill` で入れる（innerHTML を使わない）
 - 文：ほかのアンケートと同じもの（まえへ・つぎへ・そうしん…）は `svT`（訳がある）。この画面だけの文は `teacher-survey.js` の `MSG`（日本語・英語）。
-  ほかの言語は `TeacherSurvey.addMessages(言語, {…})` で足す（訳は個人の窓で作る）。回の写しの言語＝選べる言語（全部の質問に訳がある言語）
-- 検査＝`node tests/test_teacher_survey.cjs`（30・部品）／`node tests/run_e2e_teacher_survey.cjs`（52・ヘッドレス Chrome・通信なし・画面は `_scratch/teacher-survey-qa/`）／
+  ほかの7言語は **`src/assets/teacher-survey-langs.js`（生成物・手で直さない・index.html だけが読む）**が `TeacherSurvey.addMessages` で足す。回の写しの言語＝選べる言語（全部の質問に訳がある言語）
+  - 訳は3段（Sonnet → Opus → Fable・個人の窓）。作り方＝ドライブ `08_アンケートの訳\講師アンケート\作業ファイル`（`make_strings.cjs` → 訳 → `check.cjs s3` → `build.cjs s3 <src\assets> <質問と説明の文.json> --execute`）。
+    `build.cjs` は画面の文をこのファイルへ、質問の文の訳をドライブの `06_元データ\講師アンケート\質問と説明の文_202612.json` へ入れる（🔴 質問の文の訳はリポに入れない）
+  - 🔴 `MSG` の日本語を足したら・直したら、`make_strings` からやり直す（足した文だけ日本語に落ちる。`test_teacher_survey.cjs` が「キーがそろっている」で落ちる）
+- 検査＝`node tests/test_teacher_survey.cjs`（36・部品と訳）／`node tests/run_e2e_teacher_survey.cjs`（54・ヘッドレス Chrome・通信なし・中国語で開く通しを含む・画面は `_scratch/teacher-survey-qa/`）／
   `tests/sql/teacher_survey_check.sql`（69・ロールバック。個人の窓で流す）
-- ⚠ **まだ：マスターの画面**。`master-phone.html` と `admin.js` は、定義（`SURVEYS`）の無い回を出さない＝講師アンケートの回は今どこにも見えない（壊れはしない）。
-  結果の画面・書き出し（`teacher_survey_result`）と、提出状況（出した／まだ）を足してから回を始める。
-  写真の縮小・札・担当を入れて回を始める道具は、先生の名前が入るのでドライブに置く
+- **職員の側（2026-12-21）＝`src/assets/teacher-survey-staff.js`（`TeacherSurveyStaff`）。** 集計・Excel の表の組み立て・PC の画面を1か所に置く
+  - PC＝`master.html` 左の「アンケートを 作る」の下「講師アンケートの結果」（`data-view="tsresult"`）。**`teacher_survey.read` を持つ人にだけ出る**（いまは m001・m004）。
+    回を選ぶ → 対象／提出／未提出／締切・質問・先生ごとの表（よみの順・**順位は付けない**）・行を押すと答えの分かれ方とクラス別・クラスごとの提出（未提出の名前）
+  - 数＝質問ごとの平均と「クラスの平均との差」（そのクラスの答え全体＝ほかの先生の分も含む、との差。先生の差は人数で重みづけ）。点が甘いクラス・辛いクラスの分を除いて見るため。
+    🔴 **5人未満のところは点を出さない**（「回答が少ない」）。「受けたことがない」は数に入れない。差の色は青（上）と灰（下）だけ＝赤を使わない
+  - 読むのは `teacher_survey_result`（見る＝`view`・10分に1行の記録／書き出す＝`export`・毎回1行）。答えの表は直接読まない
+  - Excel＝5枚（先生の一覧・クラス別・答え（名前つき）・未提出・質問）。**学生の名前が入る**ので、画面で「共有の場所に置かない」と知らせる
+  - スマホ＝`master-phone.html` の `defOf` が `TeacherSurveyStaff.defFor` も見る＝講師アンケートの回が、ほかのアンケートと同じカード・担任ごと・クラスごとの「出した／まだ」で出る。**答えは読まない**
+  - 🔴 **PC の「アンケート 結果」「今日」には出さない**（`admin.js` の `defOf` は `SURVEYS` だけ）。あの画面は `answers` を数える作りで、講師アンケートの `answers` は空。出すと「提出」の数え方が食い違う
+  - 検査＝`node tests/test_teacher_survey_staff.cjs`（35・集計の数）／`node tests/run_e2e_teacher_survey_staff.cjs`（40・PC とスマホ・通信は横取り・画面は `tmp/shots/teacher-survey-staff/`）
+- ⚠ **まだ**：写真の縮小・札・担当を入れて回を始める道具（先生の名前が入るのでドライブに置く）。ダミーのクラスでの通し
 
 ## 学生画面の新デザイン（2026-11-15・段階1〜3）
 

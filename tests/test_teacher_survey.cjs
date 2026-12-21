@@ -68,6 +68,22 @@ const tag = f => html.indexOf('<script src="assets/' + f + '"></script>');
 check('index.html が survey-form.js のあとに読む', tag('survey-form.js') > 0 && tag('teacher-survey.js') > tag('survey-form.js'));
 check('先生の画面・マスターの画面は読まない', ['teacher.html', 'master.html', 'master-phone.html'].every(f => !fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8').includes('teacher-survey.js')));
 
+// 訳（生成物 teacher-survey-langs.js・2026-12-21）。ブラウザと同じく、teacher-survey.js を読んだ globalThis に足す
+const vm = require('vm');
+const box = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'assets', 'teacher-survey.js'), 'utf8'), box);
+const langsSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'assets', 'teacher-survey-langs.js'), 'utf8');
+vm.runInContext(langsSrc, box);
+const BT = box.TeacherSurvey, LANGS7 = ['zh', 'ne', 'my', 'si', 'bn', 'vi', 'uz'];
+const jaKeys = Object.keys(BT.MSG.ja).sort().join();
+check('訳：7言語が足され、キーが日本語とそろう', LANGS7.every(L => BT.MSG[L] && Object.keys(BT.MSG[L]).sort().join() === jaKeys));
+check('訳：空が無い・{n} {t} が残る・ルビの記法とかなが無い', LANGS7.every(L => Object.values(BT.MSG[L]).every(s => typeof s === 'string' && s.trim() && !/\$\{|[\u3040-\u30ff]/.test(s))
+  && /\{n\}/.test(BT.MSG[L].step) && /\{t\}/.test(BT.MSG[L].step)));
+check('訳：画面の文がその言語で出る・一覧の題にも入る', BT.say('zh', 'fix') === BT.MSG.zh.fix && BT.say('zh', 'fix') !== BT.MSG.en.fix && BT.LIST_DEF.title.uz === BT.MSG.uz['list.title']);
+check('訳のファイルは画面の文だけ（質問の文の id を持たない）', !/def\.|"q1"|intro/.test(langsSrc.replace(/\/\*[\s\S]*?\*\//g, '')));
+check('index.html が teacher-survey.js のすぐあとに読む', tag('teacher-survey-langs.js') > tag('teacher-survey.js') && tag('teacher-survey-langs.js') - tag('teacher-survey.js') < 60);
+check('先生の画面・マスターの画面は訳を読まない', ['teacher.html', 'master.html', 'master-phone.html'].every(f => !fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8').includes('teacher-survey-langs.js')));
+
 const ng = checks.filter(x => !x).length;
 console.log('\n' + (checks.length - ng) + ' / ' + checks.length + ' OK');
 process.exit(ng ? 1 : 0);

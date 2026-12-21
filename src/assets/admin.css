@@ -301,3 +301,28 @@ body.admui .mockflag{display:block;background:var(--or-l);color:var(--or-ink);bo
   padding:10px 12px 10px 18px;display:flex;align-items:center;gap:12px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25);}
 .fl-toast .t{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere;}
 .fl-toast button{height:38px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#1F1A24;font-weight:800;cursor:pointer;}
+/* 講師アンケートの結果（2026-12-21・assets/teacher-survey-staff.js）。差の色は、赤（告発に読める）を使わず、青と灰色の濃さだけ */
+.ts-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.ts-tools select{height:40px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font-size:.92rem;max-width:min(420px,60vw);}
+#ts-qs .ts-q{display:flex;gap:12px;align-items:baseline;padding:4px 0;font-size:.92rem;line-height:1.6;}
+#ts-qs .ts-q b{flex:none;min-width:4em;color:var(--pp-ink);}
+.ts-tbl{table-layout:auto;}
+.ts-tbl td{vertical-align:middle;}
+.ts-tbl tr.on{background:var(--pp-l);}
+.ts-who b{display:block;font-size:.95rem;}
+.ts-who span{display:block;font-size:.78rem;}
+.ts-tbl .ts-few{text-align:center;}
+.ts-tbl .ts-a4{font-weight:800;}
+.ts-tbl .ts-diff.up{color:#1D4ED8;font-weight:800;}
+.ts-tbl .ts-diff.down{color:#57534E;font-weight:800;}
+.ts-tbl .ts-rest{font-size:.8rem;color:var(--sub);overflow-wrap:anywhere;}
+.ts-dist{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;margin:4px 0 16px;}
+.ts-dcard{background:#FBF9FC;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0;}
+.ts-dcard h3{margin:0;font-size:.9rem;font-weight:800;}
+.ts-dcard .qm{font-size:.78rem;color:var(--sub);line-height:1.5;margin-bottom:4px;}
+.ts-bar{display:grid;grid-template-columns:3em minmax(0,1.6fr) minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:.8rem;}
+.ts-bar .bv{font-weight:800;color:var(--sub);}
+.ts-bar .bl{line-height:1.35;}
+.ts-bar .bt{position:relative;height:12px;border-radius:999px;background:#EEE9F2;overflow:hidden;}
+.ts-bar .bt i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#8E3A82;}
+.ts-bar .bn{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}

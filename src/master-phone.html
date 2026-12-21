@@ -254,6 +254,7 @@ h2.h-rest{color:var(--rest)} h2.h-ok{color:var(--ok)}
 <script src="assets/round-state.js"></script>
 <script src="assets/policy-notice.js"></script>
 <script src="assets/first-login.js"></script>
+<script src="assets/teacher-survey-staff.js"></script>
 <script>
 (function(){
 "use strict";
@@ -286,7 +287,10 @@ const nowRounds = () => D.rounds.filter(r => ST(r) === "now")
   .sort((a, b) => (a.closes_at ? new Date(a.closes_at).getTime() : Infinity) - (b.closes_at ? new Date(b.closes_at).getTime() : Infinity));
 const pastRounds = () => D.rounds.filter(r => ST(r) === "past").sort(RoundState.pastOrder);
 const homeOf = r => ST(r) === "past" ? "/past" : "/";
-const defOf = key => (typeof SURVEYS !== "undefined" && SURVEYS.find(s => s.key === key)) || null;
+/* 講師アンケート（teacher_eval）は surveys.js に定義が無い（質問は回の写し）。題名だけの定義を assets/teacher-survey-staff.js から借りる（2026-12-21）
+   ＝提出状況（出した／まだ）は、ほかのアンケートと同じ画面で見られる。答えの中身は、このスマホ画面では読まない */
+const defOf = key => (typeof SURVEYS !== "undefined" && SURVEYS.find(s => s.key === key))
+  || (typeof TeacherSurveyStaff !== "undefined" ? TeacherSurveyStaff.defFor(key) : null) || null;
 const roundName = r => { const d = defOf(r.survey_key), t = d && d.title ? (d.title.ja || "") : "";
   return t + (r.title && r.title !== "常設" ? (t ? " " : "") + r.title : "") || "（無題のアンケート）"; };
 /* 回の対象＝class_names と student_ids（どちらも空なら全員）。★admin.js targetsOf・サーバーの run_target_count と同じ */

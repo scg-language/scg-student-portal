@@ -208,6 +208,23 @@ async function main(){
   await click('#btn-ts-back');
   await check('開けない回からも × で一覧へ','!document.getElementById("scr-surveylist").hidden');
 
+  // 訳（teacher-survey-langs.js・2026-12-21）：回の写しに中国語があれば、ポータルの言語が中国語のとき中国語で開く
+  // 写しの訳はダミー（「检查 」＋英語）。画面だけの文（せんせい n / t・受けたことがない）は訳のファイルから来る
+  await evaluate('(()=>{const z=o=>{o.zh="检查 "+o.en;};z(tsDef.intro);tsDef.q.forEach(q=>{z(q.t);if(q.note)z(q.note);q.o.forEach(o=>z(o.l));});'
+   +'tsMode="ok";tsSubmittedAt=null;tsScreen.clearDrafts();setLang("zh");tsScreen.open(tsRound)})()');
+  await until('!document.getElementById("btn-ts-next").hidden','open in zh');
+  await click('#btn-ts-next');
+  await check('中国語：番号・「受けたことがない」は訳のファイルの文・質問は写しの中国語','document.getElementById("scr-tsurvey").lang==="zh"'
+   +'&&document.getElementById("ts-step").textContent===TeacherSurvey.MSG.zh.step.replace("{n}","1").replace("{t}","3")'
+   +'&&document.querySelector("#ts-body .ts-nt").textContent.includes(TeacherSurvey.MSG.zh.nt)'
+   +'&&document.querySelector("#ts-body .sv-qtext").textContent==="检查 Check question one"');
+  await check('中国語：画面にかなが残っていない（先生のよみ以外）','(()=>{const b=document.getElementById("ts-body").cloneNode(true);b.querySelectorAll(".ts-kana").forEach(e=>e.remove());'
+   +'return !/[\\u3040-\\u30ff]/.test(b.textContent+document.getElementById("ts-step").textContent+document.getElementById("btn-ts-next").textContent)})()');
+  await evaluate('window.scrollTo(0,0)');await screenshot('09-teacher1-zh-mobile.png');
+  await evaluate('tsScreen.clearDrafts();setLang("ja")');
+  await click('#btn-ts-back');await pause(300);
+  if(await evaluate('!!document.getElementById("sheet-quit")&&!document.getElementById("sheet").hidden'))await click('#sheet-quit');
+
   // 幅（PC でも崩れない）
   // 1つ前の × で、たしかめのページの下書きが残っている＝消してから、はじめのページで開く
   await evaluate('tsMode="ok";tsSubmittedAt=null;tsScreen.clearDrafts();tsScreen.open(tsRound)');
