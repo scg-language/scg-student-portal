@@ -17,7 +17,8 @@ DBへ往復する部分（教師アカウントでダミーの3択・4択を作�
   db/2026-12-12_protect_quiz_attempts.sql からは誰の権限でも消せない＝ダミーが残るため。
   採点は tests/sql/choices_scoring_check.sql（ロールバックするので何も残らない）で見る。
 ★片付けは「決まった口」delete_quiz_set で行う。消せるのは quiz.edit を持つ人だけなので、
-  マスター（m001）でログインして消す。
+  検査用のマスター（設定の SP_MASTER_NO。2026-12-22 から m900）でログインして消す。
+  ※ m001 は 12/3 からきあ本人のアカウントなので、検査では使わない。
 DBに接続できない環境では、有効化していてもskipへ倒れる（FAILにはしない）。
 
 使い方: py -X utf8 tests\\test_choices.py [--live]
@@ -33,7 +34,7 @@ if getattr(sys.stdout, "encoding", "").lower() != "utf-8":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from env_creds import get_teacher_no, get_teacher_pw, get_student_no, get_student_pw, get_master_pw, NO_ENV_MSG
+from env_creds import get_teacher_no, get_teacher_pw, get_student_no, get_student_pw, get_master_no, get_master_pw, NO_ENV_MSG
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SQL = os.path.join(ROOT, "db", "2026-09-06_multi_choice.sql")
@@ -193,7 +194,7 @@ class TestChoicesLive(unittest.TestCase):
         try:
             ttok = login("t001", t_pw)
             stok = login("l149", s_pw)
-            mtok = login("m001", m_pw)
+            mtok = login(get_master_no() or "m001", m_pw)
         except (urllib.error.URLError, OSError) as e:
             self.skipTest(f"DBに接続できないためskip（{e}）")
             return
