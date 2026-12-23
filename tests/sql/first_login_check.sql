@@ -4,7 +4,7 @@
 --           🔴 貼るときに commit; の行を入れない（入れると取り消されずに残る。流す前に目で見ること）
 --   流し方（適用後）：このファイルだけを begin; … rollback; で包んで流す
 --   結果は例外の文言 'RESULT ...' に出る。NG が1つでもあれば文言に NG が入る
---   ★既存のダミー（学籍番号が7けたの数字でない学生＝s001 など）を使う。値は出さない（出すのは OK/NG と件数だけ）
+--   ★既存のダミー（学籍番号が数字だけでない学生＝s001 など）を使う。値は出さない（出すのは OK/NG と件数だけ）
 --   ★ダミー2人のパスワードとログインの時刻・マスターのダミーの束（info_admin）・先生のダミーの足し算を書き換えるが、
 --     全体がロールバックされるので本番の値は変わらない
 do $$
@@ -16,10 +16,10 @@ begin
   select id into v_m from public.profiles where role = 'master'  order by student_no limit 1;
   select id into v_t from public.profiles where role = 'teacher' order by student_no limit 1;
   select id, student_no, class_name into v_s, v_no, v_class from public.profiles
-   where role = 'student' and status = 'active' and class_name is not null and student_no !~ '^\d{7}$'
+   where role = 'student' and status = 'active' and class_name is not null and student_no !~ '^\d+$'
    order by student_no limit 1;
   select id, student_no into v_s2, v_no2 from public.profiles
-   where role = 'student' and status = 'active' and class_name = v_class and id <> v_s and student_no !~ '^\d{7}$'
+   where role = 'student' and status = 'active' and class_name = v_class and id <> v_s and student_no !~ '^\d+$'
    order by student_no limit 1;
   select count(*) into n0 from public.profiles where role = 'student' and status = 'active' and class_name = v_class;
   claims_m := json_build_object('sub', v_m, 'role', 'authenticated')::text;

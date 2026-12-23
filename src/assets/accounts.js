@@ -10,8 +10,8 @@
  *    ログイン用のアカウントは Auth の管理用 API で作る（DB から auth の表へ直接は書かない＝2026-11-21 の決定）。
  *    発行できる人かどうかは DB が見る（account.manage＝情報管理者。db/2026-11-24_account_issue_edge.sql）。
  *    ここの「持っている人だけに出す」は案内であって権限ではない
- * 🔴 学籍番号の決まりはサーバーと同じ＝全角・ハイフン・空白を取ってから、7桁の数字だけを通す
- *    （サーバー側は app_hidden.normalize_student_no。片方だけ直さない）
+ * 🔴 学籍番号の決まりはサーバーと同じ＝全角・ハイフン・空白を取ってから、7桁か9桁の数字だけを通す
+ *    （9桁＝2025年度の入学生。25-0401999 → 250401999。サーバー側は app_hidden.normalize_student_no。片方だけ直さない）
  * 🔴 文言はふつうの日本語（社員が使う画面）。表・列・RPC の名前を画面に出さない
  * ★Edge Function がまだ置かれていなくても、画面は今までどおり動く。発行だけ「まだ使えません」と出す
  * ★名簿の文字は textContent で入れる（HTML として流し込まない）
@@ -23,7 +23,7 @@
   "use strict";
   const CHUNK = 20;          // 1回の送信で作る件数（サーバーは30件まで。パスワードの計算に時間がかかるため小分け）
   const REASON = {
-    bad_student_no: "学籍番号が7桁の数字ではありません",
+    bad_student_no: "学籍番号が7桁か9桁の数字ではありません",
     bad_name: "氏名が空か、長すぎます（100字まで）",
     bad_class: "クラスが空か、長すぎます（50字まで）",
     duplicate_in_list: "名簿の中で同じ学籍番号が重なっています",
@@ -35,12 +35,12 @@
   const reasonText = code => REASON[code] || (/^error:/.test(code || "") ? "作成中にエラーが起きました（符号 " + code.slice(6) + "）" : "作成できませんでした");
 
   /* ── 名簿を読む（通信・DOM なし） ── */
-  /* 学籍番号の形。全角の数字を半角に直し、ハイフン・空白を取ってから、7桁の数字だけを通す。それ以外は null */
+  /* 学籍番号の形。全角の数字を半角に直し、ハイフン・空白を取ってから、7桁か9桁の数字だけを通す。それ以外は null */
   function normalizeNo(raw) {
     const s = String(raw == null ? "" : raw)
       .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/[-‐‑–—―ー－−\s　]/g, "");
-    return /^[0-9]{7}$/.test(s) ? s : null;
+    return /^([0-9]{7}|[0-9]{9})$/.test(s) ? s : null;
   }
   function splitLine(line, sep) {
     if (sep === "\t") return line.split("\t");

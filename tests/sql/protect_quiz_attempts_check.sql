@@ -15,9 +15,9 @@ declare
   claims_m text; claims_s text;
 begin
   select id into v_m from public.profiles where role = 'master' order by student_no limit 1;
-  -- ★学生は既存のダミー（学籍番号が7けたの数字でない学生＝s001 など）を使う
+  -- ★学生は既存のダミー（学籍番号が数字だけでない学生＝s001 など）を使う
   select id into v_s from public.profiles
-   where role = 'student' and status = 'active' and student_no !~ '^\d{7}$' order by student_no limit 1;
+   where role = 'student' and status = 'active' and student_no !~ '^\d+$' order by student_no limit 1;
   update public.profiles set bundle = null where id = v_m;            -- マスター＝常勤の束で試す
   -- 人ごとの足し引き（staff_caps）は見ない。消す権限が無ければ 3a が NG になって分かる
   r := r || case when v_m is not null and v_s is not null then ' 0a:OK' else ' 0a:NG(ダミーが足りない)' end;

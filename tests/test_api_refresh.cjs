@@ -160,6 +160,27 @@ const isData = c => c.path.startsWith('/rest/v1/');
     note('11 自分で決めた大文字のパスワードは、打ったままで入れる', ok2 && e.calls.filter(c => c.path.includes('grant_type=password')).length === 1);
   }
 
+  // 12 学籍番号は、ハイフンつき・全角でも同じ学生として入れる（2026-12-23・2025年度の入学生は 25-0401999 の形）
+  {
+    const bodyOf = c => JSON.parse(c.body), isPw = c => c.path.includes('grant_type=password');
+    const server = async (c) => {
+      if (isPw(c)) return bodyOf(c).email === '250401999@stu.scg-portal.jp' && bodyOf(c).password === 'scg250401999' ? [200, { access_token: 't', refresh_token: 'r', user: { id: 'u' } }] : [400, { error_code: 'invalid_credentials' }];
+      return [200, [{ student_no: '250401999', display_name: 'テスト太郎', role: 'student', class_name: 'D1' }]];
+    };
+    for (const typed of ['250401999', '25-0401999', '２５－０４０１９９９', ' 25-0401999 ']) {
+      e = boot(server); let ok = false; try { await e.api.login(typed, 'scg250401999'); ok = true; } catch (x) {}
+      note('12 番号を「' + typed + '」と打っても、1回で入れる', ok && e.calls.filter(isPw).length === 1);
+    }
+    for (const typed of ['scg25-0401999', 'SCG25-0401999', 'Scg250401999']) {
+      e = boot(server); let ok = false; try { await e.api.login('25-0401999', typed); ok = true; } catch (x) {}
+      note('12 はじめのパスワードを ' + typed + ' と打っても入れる（打ったまま → 直した形、の順）', ok && e.calls.filter(isPw).map(c => bodyOf(c).password).join() === typed + ',scg250401999');
+    }
+    for (const [typed, want] of [['s001', 's001'], [' M001 ', 'm001'], ['26049990', '26049990'], ['demo-1', 'demo-1']]) {
+      e = boot(server); try { await e.api.login(typed, 'x'); } catch (x) {}
+      note('12 番号の形でない「' + typed + '」は、今までどおり（空白を取って小文字にするだけ）', bodyOf(e.calls.filter(isPw)[0]).email === want + '@stu.scg-portal.jp');
+    }
+  }
+
   const ng = checks.filter(c => !c.ok).length;
   console.log(JSON.stringify({ total: checks.length, ng }));
   process.exit(ng ? 1 : 0);

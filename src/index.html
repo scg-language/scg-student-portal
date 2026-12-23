@@ -1730,7 +1730,7 @@ function pwProblem(pw, pw2){
   if(pw.length < 8) return "pw.err.len";
   if(!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return "pw.err.chars";
   const no = String((api.profile || {}).student_no || "").trim().toLowerCase();
-  if(no && pw.toLowerCase() === "scg" + no) return "pw.err.initial";
+  if(no && pw.toLowerCase().replace(/-/g, "") === "scg" + no) return "pw.err.initial";   // scg25-0401999 も、はじめのパスワードと同じ扱い
   if(pw !== pw2) return "pw.err.match";
   return null;
 }
@@ -1802,8 +1802,8 @@ function quizMinutesLeft(iso){
 }
 // 実施回から入った時だけ p_run_id を足す（is_open から入った時は渡さない＝今までどおり動く）
 function withRun(args){ if(quizSet && quizSet.run_id) args.p_run_id = quizSet.run_id; return args; }
-/* 本物の学生（学籍番号が7けたの数字）か。デモのアカウント（s001 など）は false */
-function isRealStudent(){ return /^[0-9]{7}$/.test(String((api.profile && api.profile.student_no) || "")); }
+/* 本物の学生（学籍番号が7けたか9けたの数字）か。デモのアカウント（s001 など）は false */
+function isRealStudent(){ return /^([0-9]{7}|[0-9]{9})$/.test(String((api.profile && api.profile.student_no) || "")); }
 /* 今うけられるテストの一覧（ホームのタイルの数と、一覧画面の両方で使う） */
 async function fetchOpenQuizzes(){
   let [sets, runs] = await Promise.all([

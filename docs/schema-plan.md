@@ -113,7 +113,7 @@ graduated_on      date            卒業した日（5年の起点）
 - `graduated`＝ログインできる。自分の記録は読める。受ける・出すは通らない。開いている回の一覧にも出ない
 - `withdrawn`＝ログインできない（Auth 側でも止める）＋ 上と同じく書けない
 - 切り替えは `public.set_account_status(p_student, p_status)`＝`account.manage` を持つ人だけ。操作の記録に1行
-- 学籍番号の検査は `app_hidden.normalize_student_no(text)` の1か所（全角→半角・ハイフンを取る・数字7桁でなければ null）
+- 学籍番号の検査は `app_hidden.normalize_student_no(text)` の1か所（全角→半角・ハイフンを取る・数字7桁か9桁でなければ null。9桁は 2026-12-23 に足した）
 - 発行（アカウントを作る）の方式は、この文書では決めない（DB から直接作るか、Edge Function か。別に決める）
 
 ## 4. テストの種類・合格の線・再テスト

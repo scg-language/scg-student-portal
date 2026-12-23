@@ -6,6 +6,16 @@
 const SB_URL = "https://egdcbxzpgwenmfabpodd.supabase.co";
 const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnZGNieHpwZ3dlbm1mYWJwb2RkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNTcwNDYsImV4cCI6MjEwMzkzMzA0Nn0.m908C67Nh4KsYnH_LWvP4wAjOtxI79hhE-BKS1MCxX0";
 const MAIL_DOMAIN = "stu.scg-portal.jp"; // 学籍番号→内部メールアドレス変換（実在しない管理用ドメイン）
+/* 学籍番号は、ハイフンつき・全角で打っても同じ学生として入れる（docs/yakusoku.md 4章・2026-12-23）。
+ * 2025年度の入学生の番号は 25-0401999 の形＝ハイフンを取って9桁。2026年度からは7桁（2604999）。
+ * ★番号の形になるものだけを直す。s001・m001 などは、今までどおり前後の空白を取って小文字にするだけ */
+const squeezeNo = raw => String(raw == null ? "" : raw)
+  .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+  .replace(/[-‐‑–—―ー－−\s　]/g, "");
+const loginNo = raw => {
+  const s = squeezeNo(raw);
+  return /^([0-9]{7}|[0-9]{9})$/.test(s) ? s : String(raw == null ? "" : raw).trim().toLowerCase();
+};
 /* エラー文言: i18n.js（t）が読まれていればその言語、無ければ日本語の fallback */
 const M = (key, fallback, vars) => {
   if (typeof t === "function") return t(key, vars);
@@ -65,7 +75,7 @@ const api = {
   },
 
   async login(studentNo, password) {
-    const email = studentNo.trim().toLowerCase() + "@" + MAIL_DOMAIN;
+    const email = loginNo(studentNo) + "@" + MAIL_DOMAIN;
     let res;
     try {
       res = await this._fetch("/auth/v1/token?grant_type=password", {
@@ -76,12 +86,14 @@ const api = {
       throw new Error(M("err.busy", "いま こんでいます。すこし まってから、もういちど おしてください"));
     }
     /* はじめのパスワード（scg＋学籍番号）を、SCG… や Scg… と打った人を通す（2026-11-24 きあ）。
-     * スマホが頭を大文字にしてしまうことがある。断られたときだけ、「scg＋数字7けた」の形なら小文字に直して1回だけ試す。
+     * スマホが頭を大文字にしてしまうことがある。断られたときだけ、「scg＋学籍番号（7けたか9けた）」の形なら、
+     * 小文字に直し、ハイフンを取って1回だけ試す（scg25-0401999 と打った人も通す・2026-12-23）。
      * ★この形にしか効かない＝自分で決めたパスワードの大文字・小文字は、今までどおり区別する */
-    if (!res.ok && res.status !== 429 && /^scg[0-9]{7}$/i.test(password) && password !== password.toLowerCase()) {
+    const initial = squeezeNo(password).toLowerCase();
+    if (!res.ok && res.status !== 429 && /^scg([0-9]{7}|[0-9]{9})$/.test(initial) && password !== initial) {
       try {
         const again = await this._fetch("/auth/v1/token?grant_type=password", {
-          method: "POST", body: JSON.stringify({ email, password: password.toLowerCase() }),
+          method: "POST", body: JSON.stringify({ email, password: initial }),
         });
         if (again.ok) res = again;
       } catch (e) { /* 通らなければ、はじめの返事で断る */ }

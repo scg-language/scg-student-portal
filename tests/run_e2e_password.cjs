@@ -98,6 +98,8 @@ async function main() {
     await check('2 えいごだけ', (await tryPw('abcdefghij', 'abcdefghij')).includes('すうじ'));
     await check('2 全角', (await tryPw('ａｂｃ１２３４５６', 'ａｂｃ１２３４５６')).includes('にほんご'));
     await check('2 初期パスワード（8字以上の番号）', (await (async () => { await ev('api.profile.student_no="2604999"'); const m = await tryPw('scg2604999', 'scg2604999'); await ev('api.profile.student_no="s039"'); return m; })()).includes('はじめの'));
+    await check('2 初期パスワード（9桁の番号・ハイフンつきで打っても）', (await (async () => { await ev('api.profile.student_no="250401999"'); const m = await tryPw('scg25-0401999', 'scg25-0401999'); await ev('api.profile.student_no="s039"'); return m; })()).includes('はじめの'));
+    await check('2 本物の学生＝番号が7けたか9けた（s039・8けたは違う）', await ev('(()=>{const k=api.profile.student_no;const r=["2604999","250401999","s039","26049990"].map(n=>{api.profile.student_no=n;return isRealStudent();});api.profile.student_no=k;return r.join();})()') === 'true,true,false,false');
     await check('2 2つが違う', (await tryPw('abcd1234', 'abcd1235')).includes('ちがいます'));
     await check('2 ここまでサーバーへ送っていない', mock.puts.length === n0);
     // 3

@@ -17,12 +17,13 @@ begin
   select quiz_set_id into v_qs from public.questions group by quiz_set_id order by count(*) limit 1;
   r := r || case when v_m is not null and v_qs is not null then ' pre:OK' else ' pre:NG' end;
 
-  -- N 学籍番号の形（7桁だけ。全角・ハイフンは取る。9桁・6桁・文字は通さない）
+  -- N 学籍番号の形（7桁か9桁。全角・ハイフンは取る。8桁・6桁・文字は通さない）★2026-12-23 に9桁を足した
   r := r || case when app_hidden.normalize_student_no('2604999') = '2604999'
                   and app_hidden.normalize_student_no('２６０４９９９') = '2604999'
                   and app_hidden.normalize_student_no(' 26-04999 ') = '2604999'
                   and app_hidden.normalize_student_no('26－04999') = '2604999' then ' N1:OK' else ' N1:NG' end;
-  r := r || case when app_hidden.normalize_student_no('250401999') is null
+  r := r || case when app_hidden.normalize_student_no('25-0401999') = '250401999'
+                  and app_hidden.normalize_student_no('26049990') is null
                   and app_hidden.normalize_student_no('260499') is null
                   and app_hidden.normalize_student_no('s001') is null
                   and app_hidden.normalize_student_no(null) is null then ' N2:OK' else ' N2:NG' end;
